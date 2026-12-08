@@ -18,15 +18,19 @@
 
 ## 構成
 
-```
- [冷蔵庫]                                [Google Cloud の VM]
- +---------------------+                 +------------------+
- | M5Stack CoreInk     |  (Phase 2〜)    | n8n              |
- |  ボタン → 記録       | --------------> |  Webhook → 記録先 |
- |  e-ink に時刻を表示  |                 +------------------+
- |  flash に保存        |
- |  NTP で時刻合わせ    |
- +---------------------+
+```mermaid
+flowchart LR
+    subgraph fridge["冷蔵庫"]
+        coreink["M5Stack CoreInk<br/>- ボタン → 記録<br/>- e-ink に時刻を表示<br/>- flash に保存<br/>- NTP で時刻合わせ"]
+    end
+
+    subgraph gcp["Google Cloud の VM"]
+        n8n["n8n<br/>Webhook"]
+    end
+
+    sheets["Google Spreadsheet"]
+
+    coreink -- "(Phase 2〜)" --> n8n --> sheets
 ```
 
 端末の flash を正しいデータとして扱う。n8n と記録先は、後から見返すためのログとして使う。
@@ -37,7 +41,7 @@
 | --- | --- | --- |
 | 1. 端末単体 | 押す → 記録 → 画面表示 → 電源オフ。5分以内の再押下は無視する。ボタン以外の起動では記録しない。NTP は必要なときだけ使う。電池が少ないと「充電して」を出す | 計画済み（[add-feeding-button-standalone](openspec/changes/add-feeding-button-standalone/)）。本体の到着待ち |
 | 2. 送信 | n8n の Webhook に HTTPS で送る（押した時刻、端末名、電池電圧）。未送信の記録は端末に保存して次回まとめて送り、画面に「未送信」を出す | 未着手 |
-| 3. n8n と記録先 | 秘密のヘッダーによる認証。イベントIDが重複したら無視する。記録先を決める（スプレッドシート、Notion、Discord など） | 未着手 |
+| 3. n8n と記録先 | 秘密のヘッダーによる認証。イベントIDが重複したら無視する。Google Spreadsheet へ記録する | 未着手 |
 | 後で検討 | 誤って押した記録の取り消し、定期的に起こしての電池監視、記録先から最後の時刻を取ってくる流れ（端末が2台以上になったとき） | 未定 |
 
 各 Phase の細かい決定と要件は `openspec/` で管理している。
