@@ -2,15 +2,15 @@
 
 ## 1. プロジェクトの土台
 
-- [ ] 1.1 PlatformIO プロジェクトを作る（`platformio.ini` に CoreInk 用の env と、ホストで動かすテスト用の `native` env を置き、M5Unified/M5GFX のバージョンを固定する）。確認: `pio run -e coreink` が通る
-- [ ] 1.2 `include/secrets.example.h` を追加し、`include/secrets.h` と `.pio/` を `.gitignore` に入れる。確認: `git status` で `secrets.h` が無視されている
-- [ ] 1.3 しきい値の定数（5分、N=14日、電池3.5V、Wi-Fi 上限10秒）を1つのヘッダーにまとめる。確認: ビルドが通る
+- [x] 1.1 PlatformIO プロジェクトを作る（`platformio.ini` に CoreInk 用の env と、ホストで動かすテスト用の `native` env を置き、M5Unified/M5GFX のバージョンを固定する）。確認: `pio run -e coreink` が通る
+- [x] 1.2 `include/secrets.example.h` を追加し、`include/secrets.h` と `.pio/` を `.gitignore` に入れる。確認: `git status` で `secrets.h` が無視されている
+- [x] 1.3 しきい値の定数（5分、N=14日、電池3.5V、Wi-Fi 上限10秒）を1つのヘッダーにまとめる。確認: ビルドが通る
 
 ## 2. 判断ロジック（ハードに依存しない部分）
 
-- [ ] 2.1 起動時の判断を純粋な関数として作る。入力は起動の原因、時計が信用できるか、現在時刻、`last`、`prev`、`last_ntp` で、出力は記録する・無視する・描き直すだけ・時計未設定のいずれか。確認: `pio test -e native` で、specs の `feeding-record` のシナリオ（通常、初回 `last == 0`、5分以内、5分超え、時計が過去に戻ったとき `now < last` の5分以内と5分以上、ボタン以外の起動、時計不正）がすべて通る。時刻合わせに成功してから5分以内として抜けた場合にも、「`last_ntp_epoch` を保存する」が出力に含まれることも確かめる
-- [ ] 2.2 NTP が必要かの判定（時計が信用できない、または N 日経過）を純粋な関数として作る。確認: `pio test -e native` で、specs の `device-clock` のシナリオ（信用不可、N 日経過、通常は Wi-Fi なし）が通る
-- [ ] 2.3 表示用の文字列（日本時間の `12/08(火)`、`13:43`、`その前 12/08 07:10`、印の組み合わせ）を UTC の epoch から作る関数を作る。確認: `pio test -e native` で、日付が変わる境目、記録なし、その前なし、印が2つ同時の場合が通る
+- [x] 2.1 起動時の判断を純粋な関数として作る。入力は起動の原因、時計が信用できるか、現在時刻、`last`、`prev`、`last_ntp` で、出力は記録する・無視する・描き直すだけ・時計未設定のいずれか。確認: `pio test -e native` で、specs の `feeding-record` のシナリオ（通常、初回 `last == 0`、5分以内、5分超え、時計が過去に戻ったとき `now < last` の5分以内と5分以上、ボタン以外の起動、時計不正）がすべて通る。時刻合わせに成功してから5分以内として抜けた場合にも、「`last_ntp_epoch` を保存する」が出力に含まれることも確かめる
+- [x] 2.2 NTP が必要かの判定（時計が信用できない、または N 日経過）を純粋な関数として作る。確認: `pio test -e native` で、specs の `device-clock` のシナリオ（信用不可、N 日経過、通常は Wi-Fi なし）が通る
+- [x] 2.3 表示用の文字列（日本時間の `12/08(火)`、`13:43`、`その前 12/08 07:10`、印の組み合わせ）を UTC の epoch から作る関数を作る。確認: `pio test -e native` で、日付が変わる境目、記録なし、その前なし、印が2つ同時の場合が通る
 
 ## 3. 端末への組み込み
 

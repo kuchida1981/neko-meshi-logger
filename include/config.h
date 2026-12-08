@@ -1,0 +1,30 @@
+#pragma once
+
+#include <cstdint>
+
+namespace config {
+
+// Minimum interval between feedings; presses closer than this are treated as accidental.
+constexpr int64_t kFeedingIgnoreWindowSec = 5 * 60;
+
+// Days between periodic NTP resyncs when the RTC is otherwise trusted.
+constexpr int64_t kNtpResyncDays = 14;
+constexpr int64_t kNtpResyncIntervalSec = kNtpResyncDays * 24 * 60 * 60;
+
+// Battery voltage threshold (V) below which "充電して" is shown.
+constexpr float kBatteryLowThresholdV = 3.5f;
+
+// Timeout (ms) for Wi-Fi connection and NTP sync combined.
+constexpr uint32_t kWifiConnectTimeoutMs = 10000;
+
+// NTP servers (primary + fallback).
+constexpr const char* kNtpServerPrimary = "ntp.nict.jp";
+constexpr const char* kNtpServerSecondary = "pool.ntp.org";
+
+// NVS namespace and keys.
+constexpr const char* kNvsNamespace = "neko_meshi";
+constexpr const char* kNvsKeyLastEpoch = "last_epoch";
+constexpr const char* kNvsKeyPrevEpoch = "prev_epoch";
+constexpr const char* kNvsKeyLastNtpEpoch = "last_ntp_epoch";
+
+}  // namespace config
