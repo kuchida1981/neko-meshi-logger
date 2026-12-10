@@ -39,38 +39,16 @@ flowchart LR
 
 | Phase | 内容 | 状態 |
 | --- | --- | --- |
-| 1. 端末単体 | 押す → 記録 → 画面表示 → 電源オフ。5分以内の再押下は無視する。ボタン以外の起動では記録しない。NTP は必要なときだけ使う。電池が少ないと「充電して」を出す | 実装中（[add-feeding-button-standalone](openspec/changes/add-feeding-button-standalone/)）。実機の確認は本体の到着待ち |
-| 2. 送信 | n8n の Webhook に HTTPS で送る（押した時刻、端末名、電池電圧）。未送信の記録は端末に保存して次回まとめて送り、画面に「未送信」を出す | 未着手 |
+| 1. 端末単体 | 押す → 記録 → 画面表示 → 電源オフ。5分以内の再押下は無視する。記録と二度押しはブザーで知らせる。ボタン以外の起動では記録しない。NTP は必要なときだけ使う。電池が少ないと「充電して」を出す | 実装中（[add-feeding-button-standalone](openspec/changes/add-feeding-button-standalone/)）。実機の確認は本体の到着待ち |
+| 2. 送信 | n8n の Webhook に HTTPS で送る（押した時刻、端末名、電池電圧）。未送信の記録は端末に保存して次回まとめて送り、画面に「未送信」を出す。ブザー1回は「送信できた」、3回は「未送信」になる | 未着手 |
 | 3. n8n と記録先 | 秘密のヘッダーによる認証、データの検証、Google Spreadsheet への記録（[feeding-webhook](openspec/specs/feeding-webhook/spec.md)） | 稼働中 |
 | 後で検討 | 誤って押した記録の取り消し、定期的に起こしての電池監視、記録先から最後の時刻を取ってくる流れ（端末が2台以上になったとき） | 未定 |
 
 各 Phase の細かい決定と要件は `openspec/` で管理している。
 
-## Webhook の呼び出し方
+## 設計
 
-`POST /webhook/cat-feeding` に JSON を送り、`x-api-key` ヘッダーで認証する。ホスト名と API キーは、このリポジトリには書かない。
-
-```bash
-curl -v -XPOST \
-    -H "x-api-key: $api_key" \
-    -H "content-type: application/json" \
-    -d '{"fed_at":"2026-12-11T00:57:49+09:00","device":"hogoe","battery_v":3.92}' \
-    "https://$n8n_host/webhook/cat-feeding"
-```
-
-成功すると 200 で `{"ok":true}` が返り、シートに1行増える。
-
-データの形は [schema/cat-feeding-event.schema.json](schema/cat-feeding-event.schema.json)。項目はすべて省略できる。
-
-| 項目 | 内容 | 省略したとき |
-| --- | --- | --- |
-| `fed_at` | ボタンを押した時刻。オフセット付きの ISO 8601 | n8n の受信時刻 |
-| `device` | 端末名（1〜32文字） | `unknown` |
-| `battery_v` | 電池電圧（V）の数値、2.5〜4.5。測れなければ項目ごと省く（空文字や `null` は送らない） | 空欄 |
-
-`{"battery_v":"3.92"}` のように型が違うもの、`received_at` のような知らない項目があるものは 400 になり、`errors` に理由が入る。シートには書かれない。
-
-n8n は重複を判定しない。5分以内の押し間違いは端末側で除く。
+設計の原本は [docs/design.md](docs/design.md)。処理の流れ、画面とブザー、送信データ、呼び出し方をまとめている。
 
 ## 開発
 
