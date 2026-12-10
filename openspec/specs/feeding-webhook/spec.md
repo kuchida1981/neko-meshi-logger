@@ -7,11 +7,15 @@
 ## Requirements
 
 ### Requirement: 秘密のヘッダーで認証する
-Webhook は、`POST /webhook/cat-feeding` を受け付け、正しい値の `x-api-key` ヘッダーを持たないリクエストを拒否しなければならない (SHALL)。
+Webhook は、`POST /webhook/cat-feeding` を受け付け、正しい値の `x-api-key` ヘッダーを持たないリクエストを 403 で拒否しなければならない (SHALL)。応答の本文は JSON ではないので、呼び出し側はステータスコードで判断する。
 
 #### Scenario: キーがないリクエスト
 - **WHEN** `x-api-key` ヘッダーなしで送る
-- **THEN** リクエストは拒否され、シートには何も書かれない
+- **THEN** 403 が返り、シートには何も書かれない
+
+#### Scenario: キーが違うリクエスト
+- **WHEN** 誤った値の `x-api-key` を付けて送る
+- **THEN** 403 が返り、シートには何も書かれない
 
 ### Requirement: スキーマに合わないデータを断る
 Webhook は、本文が `schema/cat-feeding-event.schema.json` に合わないとき、400 と `{"ok":false,"errors":[...]}` を返さなければならない (SHALL)。このときシートに書いてはならない (MUST NOT)。
