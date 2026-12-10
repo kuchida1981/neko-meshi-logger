@@ -17,6 +17,13 @@ constexpr float kBatteryLowThresholdV = 3.5f;
 // Timeout (ms) for Wi-Fi connection and NTP sync combined.
 constexpr uint32_t kWifiConnectTimeoutMs = 10000;
 
+// Buzzer tones. A short high beep for a recorded feeding, a long low one for
+// an ignored repress. To be tuned on the device.
+constexpr float kBeepRecordedHz = 2000.0f;
+constexpr uint32_t kBeepRecordedMs = 150;
+constexpr float kBeepIgnoredHz = 500.0f;
+constexpr uint32_t kBeepIgnoredMs = 800;
+
 // NTP servers (primary + fallback).
 constexpr const char* kNtpServerPrimary = "ntp.nict.jp";
 constexpr const char* kNtpServerSecondary = "pool.ntp.org";

@@ -1,5 +1,6 @@
 #include <M5Unified.h>
 
+#include "buzzer.h"
 #include "clock_sync.h"
 #include "config.h"
 #include "display_epd.h"
@@ -66,6 +67,8 @@ void setup() {
             low_battery);
         render_feeding_display(display_text);
     }
+
+    play_buzzer(decision.sound);
 
     Serial.printf("[boot] action=%d, should_draw=%d, powering off\n",
                   static_cast<int>(decision.action),

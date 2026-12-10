@@ -126,10 +126,12 @@ BootDecision evaluate_boot(const BootDecisionInput& input) {
         abs_diff(effective_now, input.last_epoch) < input.ignore_window_sec) {
         decision.action = BootAction::kIgnore;
         decision.should_draw = false;
+        decision.sound = BuzzerSound::kIgnored;
         return decision;
     }
 
     decision.action = BootAction::kRecord;
+    decision.sound = BuzzerSound::kRecorded;
     decision.should_draw = true;
     decision.new_prev_epoch = input.last_epoch;
     decision.new_last_epoch = effective_now;

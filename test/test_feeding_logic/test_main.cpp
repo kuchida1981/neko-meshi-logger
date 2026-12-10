@@ -40,6 +40,8 @@ void test_normal_button_wake_records_and_shifts_prev() {
     TEST_ASSERT_FALSE(out.save_ntp_state);
     TEST_ASSERT_EQUAL_INT64(in.rtc_now_epoch, out.new_last_epoch);
     TEST_ASSERT_EQUAL_INT64(in.last_epoch, out.new_prev_epoch);
+    TEST_ASSERT_EQUAL_INT(static_cast<int>(feeding::BuzzerSound::kRecorded),
+                          static_cast<int>(out.sound));
 }
 
 void test_first_button_wake_records_with_empty_prev() {
@@ -74,6 +76,8 @@ void test_repress_within_5_min_is_ignored() {
     TEST_ASSERT_FALSE(out.should_draw);
     TEST_ASSERT_EQUAL_INT64(in.last_epoch, out.new_last_epoch);
     TEST_ASSERT_EQUAL_INT64(in.prev_epoch, out.new_prev_epoch);
+    TEST_ASSERT_EQUAL_INT(static_cast<int>(feeding::BuzzerSound::kIgnored),
+                          static_cast<int>(out.sound));
 }
 
 void test_repress_at_exact_5_min_boundary_records() {
@@ -148,6 +152,8 @@ void test_non_button_wake_redraws_without_recording() {
     TEST_ASSERT_TRUE(out.should_draw);
     TEST_ASSERT_FALSE(out.show_clock_unset);
     TEST_ASSERT_EQUAL_INT64(in.last_epoch, out.new_last_epoch);
+    TEST_ASSERT_EQUAL_INT(static_cast<int>(feeding::BuzzerSound::kNone),
+                          static_cast<int>(out.sound));
 }
 
 void test_untrusted_clock_and_ntp_failure_shows_clock_unset() {
@@ -165,6 +171,8 @@ void test_untrusted_clock_and_ntp_failure_shows_clock_unset() {
     TEST_ASSERT_TRUE(out.show_clock_unset);
     TEST_ASSERT_FALSE(out.save_ntp_state);
     TEST_ASSERT_EQUAL_INT64(in.last_epoch, out.new_last_epoch);
+    TEST_ASSERT_EQUAL_INT(static_cast<int>(feeding::BuzzerSound::kNone),
+                          static_cast<int>(out.sound));
 }
 
 void test_ntp_success_with_untrusted_rtc_records_and_saves_ntp_state() {

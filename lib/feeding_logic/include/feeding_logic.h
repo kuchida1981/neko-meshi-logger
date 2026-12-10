@@ -21,6 +21,12 @@ enum class BootAction {
     kClockUnset,
 };
 
+enum class BuzzerSound {
+    kNone,
+    kRecorded,
+    kIgnored,
+};
+
 struct BootDecisionInput {
     bool woken_by_button = false;
     bool rtc_voltage_ok = false;
@@ -41,6 +47,7 @@ struct BootDecision {
     int64_t new_prev_epoch = 0;
     bool should_draw = true;
     bool show_clock_unset = false;
+    BuzzerSound sound = BuzzerSound::kNone;
 };
 
 struct DisplayText {
