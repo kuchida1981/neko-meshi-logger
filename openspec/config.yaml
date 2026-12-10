@@ -1,5 +1,9 @@
 schema: spec-driven
 
+context: |
+  設計の原本は docs/design.md。specs や design がこれと食い違うときは、どちらを正にするか確認して揃える。
+  このリポジトリは公開なので、ホスト名や API キーを書かない。
+
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
 # Include constraints an agent cannot infer by reading the code.
