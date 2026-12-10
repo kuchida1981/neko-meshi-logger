@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CatFeedingEvent",
+  "type": "object",
+  "properties": {
+    "fed_at": { "type": "string", "format": "date-time" },
+    "device": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "battery_v": { "type": "number", "minimum": 2.5, "maximum": 4.5 }
+  },
+  "additionalProperties": false
+}
