@@ -5,6 +5,9 @@
 void render_feeding_display(const feeding::DisplayText& text) {
     auto& gfx = M5.Display;
 
+    // M5.begin skips the panel reset when clear_display is false, so a panel left
+    // in deep sleep (USB powered) would ignore us. This resets it without refreshing.
+    gfx.wakeup();
     gfx.setEpdMode(epd_mode_t::epd_quality);
     gfx.startWrite();
     gfx.fillScreen(TFT_WHITE);

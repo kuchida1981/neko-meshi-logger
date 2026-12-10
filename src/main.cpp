@@ -12,6 +12,9 @@ void setup() {
     Serial.begin(115200);
 
     auto cfg = M5.config();
+    // The e-paper keeps its image without power. Clearing it on boot would wipe
+    // the last feeding time even when nothing is redrawn (ignored repress).
+    cfg.clear_display = false;
     M5.begin(cfg);
     M5.update();
 
