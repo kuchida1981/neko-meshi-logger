@@ -2,6 +2,9 @@
 
 #include <M5Unified.h>
 
+#include <string>
+#include <vector>
+
 void render_feeding_display(const feeding::DisplayText& text) {
     auto& gfx = M5.Display;
 
@@ -46,11 +49,39 @@ void render_feeding_display(const feeding::DisplayText& text) {
         gfx.drawString(text.prev_line.c_str(), 8, 126);
     }
 
-    // Status line: "時計未設定" / "充電して" / both
+    // Status marks ("時計未設定", "未送信", "充電して"), separated by two spaces in
+    // the text. They are packed into as few lines as fit the panel width, so
+    // all three together wrap onto a second line instead of running off.
     if (!text.status_line.empty()) {
         gfx.setFont(&fonts::lgfxJapanGothic_16);
         gfx.setTextDatum(textdatum_t::bottom_left);
-        gfx.drawString(text.status_line.c_str(), 8, gfx.height() - 10);
+        const int max_w = gfx.width() - 16;
+        std::vector<std::string> lines;
+        std::string current;
+        size_t pos = 0;
+        const std::string& all = text.status_line;
+        while (pos <= all.size()) {
+            size_t end = all.find("  ", pos);
+            if (end == std::string::npos) end = all.size();
+            const std::string mark = all.substr(pos, end - pos);
+            pos = end + 2;
+            if (mark.empty()) continue;
+            const std::string joined = current.empty() ? mark : current + "  " + mark;
+            if (!current.empty() && gfx.textWidth(joined.c_str()) > max_w) {
+                lines.push_back(current);
+                current = mark;
+            } else {
+                current = joined;
+            }
+        }
+        if (!current.empty()) lines.push_back(current);
+
+        constexpr int kLineHeight = 20;
+        int y = gfx.height() - 10;
+        for (auto it = lines.rbegin(); it != lines.rend(); ++it) {
+            gfx.drawString(it->c_str(), 8, y);
+            y -= kLineHeight;
+        }
     }
 
     gfx.endWrite();

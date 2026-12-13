@@ -5,8 +5,55 @@
 #include "config.h"
 #include "display_epd.h"
 #include "feeding_logic.h"
+#include "send_logic.h"
 #include "storage.h"
 #include "wake_reason.h"
+#include "webhook_client.h"
+
+namespace {
+
+// The device name sent to the webhook. A build flag can override it so that
+// test sends do not look like real feedings (e.g. -DDEVICE_NAME_OVERRIDE='"dev"').
+#ifdef DEVICE_NAME_OVERRIDE
+constexpr const char* kSendDeviceName = DEVICE_NAME_OVERRIDE;
+#else
+constexpr const char* kSendDeviceName = config::kDeviceName;
+#endif
+
+// Sends the queue oldest first (spec: feeding-send). Wi-Fi must be connected.
+feeding::FlushResult send_queued(feeding::SendQueue& queue) {
+    WebhookClient client;
+    const auto result = feeding::flush_queue(
+        queue,
+        config::kSendMaxItemsPerBoot,
+        config::kSendTotalTimeoutMs,
+        [&client](const feeding::SendEvent& event, uint32_t remaining_ms) {
+            std::string body;
+            if (!feeding::build_event_json(event, kSendDeviceName, body)) {
+                Serial.println("[send] invalid device name; nothing sent");
+                return -1;
+            }
+            const uint32_t timeout_ms =
+                remaining_ms < config::kSendRequestTimeoutMs ? remaining_ms : config::kSendRequestTimeoutMs;
+            const uint32_t t0 = millis();
+            const int status = client.post(body.c_str(), timeout_ms);
+            Serial.printf("[send] fed_epoch=%lld status=%d (%lu ms)\n",
+                          static_cast<long long>(event.fed_epoch), status,
+                          static_cast<unsigned long>(millis() - t0));
+            if (status == 400) {
+                Serial.println("[send] 400: the record is dropped");
+            }
+            return status;
+        },
+        []() { return static_cast<uint32_t>(millis()); });
+    client.stop();
+    Serial.printf("[send] sent=%u dropped=%u remaining=%u stopped_early=%d\n",
+                  static_cast<unsigned>(result.sent), static_cast<unsigned>(result.dropped),
+                  static_cast<unsigned>(queue.size()), result.stopped_early ? 1 : 0);
+    return result;
+}
+
+}  // namespace
 
 void setup() {
     Serial.begin(115200);
@@ -27,6 +74,8 @@ void setup() {
 
     const StoredState stored = load_stored_state();
     const RtcStatus rtc = read_rtc_status();
+    feeding::SendQueue queue = load_send_queue();
+    Serial.printf("[queue] %u unsent\n", static_cast<unsigned>(queue.size()));
 
     const auto ntp_req = feeding::decide_ntp_sync(
         woken_by_button,
@@ -35,10 +84,16 @@ void setup() {
         stored.last_ntp_epoch,
         config::kNtpResyncIntervalSec);
 
+    // One Wi-Fi connection per boot, shared by the time sync and the sending.
+    WifiSession wifi;
+
+    // A clock that cannot be trusted must be fixed before anything is recorded.
+    // The periodic refresh (kOptionalRefresh) waits for the sending session below.
     bool ntp_succeeded = false;
     int64_t ntp_epoch = 0;
-    if (ntp_req != feeding::NtpRequirement::kNotNeeded) {
-        ntp_succeeded = sync_time_with_ntp(config::kWifiConnectTimeoutMs, ntp_epoch);
+    if (ntp_req == feeding::NtpRequirement::kRequired) {
+        ntp_succeeded = sync_time_with_ntp(
+            wifi, config::kWifiConnectTimeoutMs, config::kNtpSyncTimeoutMs, ntp_epoch);
     }
 
     feeding::BootDecisionInput input;
@@ -58,20 +113,67 @@ void setup() {
         save_last_ntp_epoch(decision.new_last_ntp_epoch);
     }
 
+    // Unsent feedings that were already waiting before this press decide the
+    // mark of the first draw.
+    const bool backlog_before = !queue.empty();
+
     if (decision.action == feeding::BootAction::kRecord) {
         save_feeding_epochs(decision.new_last_epoch, decision.new_prev_epoch);
+        // Queue the feeding before sending, so it survives a power loss mid-send.
+        const size_t dropped = feeding::enqueue(
+            queue, feeding::SendEvent{decision.new_last_epoch, batt_mv});
+        if (dropped > 0) {
+            Serial.printf("[queue] full: dropped %u oldest\n", static_cast<unsigned>(dropped));
+        }
+        save_send_queue(queue);
     }
 
+    const bool will_send = feeding::should_send(decision.action);
+    // For a recorded feeding the first draw shows the earlier backlog; the new
+    // record counts only after the send attempt. Other draws show the queue as is.
+    const bool mark_first_draw = will_send ? backlog_before : !queue.empty();
+
     if (decision.should_draw) {
-        const auto display_text = feeding::format_display(
+        render_feeding_display(feeding::format_display(
             decision.new_last_epoch,
             decision.new_prev_epoch,
             decision.show_clock_unset,
-            low_battery);
-        render_feeding_display(display_text);
+            low_battery,
+            mark_first_draw));
     }
 
-    play_buzzer(decision.sound);
+    feeding::BuzzerSound sound = decision.sound;
+
+    if (will_send) {
+        if (wifi.connect(config::kWifiConnectTimeoutMs)) {
+            send_queued(queue);
+            save_send_queue(queue);
+
+            // Time sync rides on the same connection (spec: device-clock). It
+            // runs after the send so a slow NTP never delays the record.
+            if (!ntp_succeeded) {
+                int64_t epoch = 0;
+                if (sync_time_with_ntp(
+                        wifi, config::kWifiConnectTimeoutMs, config::kNtpSyncTimeoutMs, epoch)) {
+                    save_last_ntp_epoch(epoch);
+                }
+            }
+        }
+
+        const bool unsent_remaining = !queue.empty();
+        if (feeding::should_redraw_after_send(mark_first_draw, unsent_remaining)) {
+            render_feeding_display(feeding::format_display(
+                decision.new_last_epoch,
+                decision.new_prev_epoch,
+                decision.show_clock_unset,
+                low_battery,
+                unsent_remaining));
+        }
+        sound = feeding::sound_after_send(unsent_remaining);
+    }
+    wifi.close();
+
+    play_buzzer(sound);
 
     Serial.printf("[boot] action=%d, should_draw=%d, powering off\n",
                   static_cast<int>(decision.action),

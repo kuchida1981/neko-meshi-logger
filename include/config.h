@@ -14,8 +14,10 @@ constexpr int64_t kNtpResyncIntervalSec = kNtpResyncDays * 24 * 60 * 60;
 // Battery voltage threshold (V) below which "充電して" is shown.
 constexpr float kBatteryLowThresholdV = 3.5f;
 
-// Timeout (ms) for Wi-Fi connection and NTP sync combined.
+// Timeout (ms) for the one Wi-Fi connection attempt per boot.
 constexpr uint32_t kWifiConnectTimeoutMs = 10000;
+// Timeout (ms) for the NTP query once Wi-Fi is connected.
+constexpr uint32_t kNtpSyncTimeoutMs = 5000;
 
 // Buzzer tones. A short high beep for a recorded feeding, a long low one for
 // an ignored repress. To be tuned on the device.
@@ -48,5 +50,6 @@ constexpr const char* kNvsNamespace = "neko_meshi";
 constexpr const char* kNvsKeyLastEpoch = "last_epoch";
 constexpr const char* kNvsKeyPrevEpoch = "prev_epoch";
 constexpr const char* kNvsKeyLastNtpEpoch = "last_ntp_epoch";
+constexpr const char* kNvsKeySendQueue = "send_queue";
 
 }  // namespace config

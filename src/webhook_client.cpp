@@ -1,8 +1,5 @@
 #include "webhook_client.h"
 
-#include <HTTPClient.h>
-#include <NetworkClientSecure.h>
-
 #if __has_include("secrets.h")
 #include "secrets.h"
 #else
@@ -10,22 +7,27 @@
 #include "secrets.example.h"
 #endif
 
-int webhook_post(const char* json_body, uint32_t timeout_ms) {
-    NetworkClientSecure client;
+WebhookClient::WebhookClient() {
     // Verify the server certificate (never setInsecure()).
-    client.useBuiltinCACertBundle();
-    client.setTimeout(timeout_ms / 1000 > 0 ? timeout_ms / 1000 : 1);
+    client_.useBuiltinCACertBundle();
+    http_.setReuse(true);
+}
 
-    HTTPClient http;
-    http.setConnectTimeout(timeout_ms);
-    http.setTimeout(timeout_ms);
-    if (!http.begin(client, WEBHOOK_URL)) {
+int WebhookClient::post(const char* json_body, uint32_t timeout_ms) {
+    client_.setTimeout(timeout_ms / 1000 > 0 ? timeout_ms / 1000 : 1);
+    http_.setConnectTimeout(timeout_ms);
+    http_.setTimeout(timeout_ms);
+    if (!http_.begin(client_, WEBHOOK_URL)) {
         return -1;
     }
-    http.addHeader("Content-Type", "application/json");
-    http.addHeader("x-api-key", WEBHOOK_API_KEY);
+    http_.addHeader("Content-Type", "application/json");
+    http_.addHeader("x-api-key", WEBHOOK_API_KEY);
 
-    const int status = http.POST(String(json_body));
-    http.end();
+    const int status = http_.POST(String(json_body));
+    http_.end();  // with setReuse(true) the TCP/TLS connection stays open
     return status;
+}
+
+void WebhookClient::stop() {
+    client_.stop();
 }
