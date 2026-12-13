@@ -14,15 +14,32 @@ constexpr int64_t kNtpResyncIntervalSec = kNtpResyncDays * 24 * 60 * 60;
 // Battery voltage threshold (V) below which "充電して" is shown.
 constexpr float kBatteryLowThresholdV = 3.5f;
 
-// Timeout (ms) for Wi-Fi connection and NTP sync combined.
+// Timeout (ms) for the one Wi-Fi connection attempt per boot.
 constexpr uint32_t kWifiConnectTimeoutMs = 10000;
+// Timeout (ms) for the NTP query once Wi-Fi is connected.
+constexpr uint32_t kNtpSyncTimeoutMs = 5000;
 
 // Buzzer tones. A short high beep for a recorded feeding, a long low one for
 // an ignored repress. To be tuned on the device.
 constexpr float kBeepRecordedHz = 2000.0f;
 constexpr uint32_t kBeepRecordedMs = 150;
+// Unsent feedings remain: three short beeps with a gap between them.
+constexpr int kBeepUnsentCount = 3;
+constexpr uint32_t kBeepUnsentGapMs = 120;
 constexpr float kBeepIgnoredHz = 500.0f;
 constexpr uint32_t kBeepIgnoredMs = 800;
+
+// Sending to the n8n webhook (feeding-send).
+// Device name sent as "device" (1-32 chars, plain ASCII, no quotes or backslashes).
+constexpr const char* kDeviceName = "logger 1";
+// Unsent feedings kept on the device; the oldest are dropped beyond this.
+constexpr int kSendQueueCapacity = 64;
+// At most this many queued feedings are sent per boot, oldest first.
+constexpr int kSendMaxItemsPerBoot = 8;
+// Total time budget (ms) for all POSTs in one boot.
+constexpr uint32_t kSendTotalTimeoutMs = 15000;
+// Time limit (ms) for a single POST.
+constexpr uint32_t kSendRequestTimeoutMs = 5000;
 
 // NTP servers (primary + fallback).
 constexpr const char* kNtpServerPrimary = "ntp.nict.jp";
@@ -33,5 +50,6 @@ constexpr const char* kNvsNamespace = "neko_meshi";
 constexpr const char* kNvsKeyLastEpoch = "last_epoch";
 constexpr const char* kNvsKeyPrevEpoch = "prev_epoch";
 constexpr const char* kNvsKeyLastNtpEpoch = "last_ntp_epoch";
+constexpr const char* kNvsKeySendQueue = "send_queue";
 
 }  // namespace config

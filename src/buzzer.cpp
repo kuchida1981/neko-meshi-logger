@@ -9,6 +9,19 @@ void play_buzzer(feeding::BuzzerSound sound) {
         case feeding::BuzzerSound::kRecorded:
             M5.Speaker.tone(config::kBeepRecordedHz, config::kBeepRecordedMs);
             break;
+        case feeding::BuzzerSound::kRecordedUnsent:
+            // Three short beeps, same pitch as a recorded beep, so it differs
+            // from the single beep and from the long low ignored tone.
+            for (int i = 0; i < config::kBeepUnsentCount; ++i) {
+                M5.Speaker.tone(config::kBeepRecordedHz, config::kBeepRecordedMs);
+                while (M5.Speaker.isPlaying()) {
+                    delay(10);
+                }
+                if (i + 1 < config::kBeepUnsentCount) {
+                    delay(config::kBeepUnsentGapMs);
+                }
+            }
+            return;
         case feeding::BuzzerSound::kIgnored:
             M5.Speaker.tone(config::kBeepIgnoredHz, config::kBeepIgnoredMs);
             break;

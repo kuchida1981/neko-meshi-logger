@@ -2,6 +2,7 @@
 
 #include <M5Unified.h>
 #include <WiFi.h>
+#include <esp_sntp.h>
 #include <cstdlib>
 #include <ctime>
 
@@ -60,48 +61,91 @@ RtcStatus read_rtc_status() {
     return status;
 }
 
-bool sync_time_with_ntp(uint32_t timeout_ms, int64_t& out_epoch) {
-    out_epoch = 0;
-    ensure_utc_tz();
+namespace {
 
-    Serial.println("[ntp] starting Wi-Fi connection...");
+volatile bool g_sntp_synced = false;
+
+void on_sntp_synced(struct timeval*) {
+    g_sntp_synced = true;
+}
+
+}  // namespace
+
+bool WifiSession::connect(uint32_t timeout_ms) {
+    if (state_ != State::kNotTried) {
+        return connected();
+    }
+
+    Serial.println("[wifi] connecting...");
     WiFi.mode(WIFI_STA);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
     const uint32_t start_ms = millis();
-    bool ntp_configured = false;
-    bool synced = false;
-
-    while ((millis() - start_ms) < timeout_ms) {
-        if (WiFi.status() == WL_CONNECTED) {
-            if (!ntp_configured) {
-                Serial.println("[ntp] Wi-Fi connected, querying NTP...");
-                configTzTime("UTC0", config::kNtpServerPrimary, config::kNtpServerSecondary);
-                ntp_configured = true;
-            }
-            const std::time_t now = std::time(nullptr);
-            if (now >= kMinValidEpoch) {
-                std::tm utc_tm{};
-                gmtime_r(&now, &utc_tm);
-                if (M5.Rtc.setDateTime(&utc_tm)) {
-                    out_epoch = static_cast<int64_t>(now);
-                    synced = true;
-                    Serial.printf("[ntp] synced epoch=%lld\n",
-                                  static_cast<long long>(out_epoch));
-                } else {
-                    Serial.println("[ntp] failed to write RTC");
-                }
-                break;
-            }
-        }
+    while (WiFi.status() != WL_CONNECTED && (millis() - start_ms) < timeout_ms) {
         delay(100);
     }
 
-    if (!synced) {
-        Serial.println("[ntp] sync timed out or failed");
+    if (WiFi.status() == WL_CONNECTED) {
+        state_ = State::kConnected;
+        Serial.printf("[wifi] connected (%lu ms)\n", static_cast<unsigned long>(millis() - start_ms));
+    } else {
+        state_ = State::kFailed;
+        Serial.println("[wifi] connect timed out");
+        WiFi.disconnect(true);
+        WiFi.mode(WIFI_OFF);
+        state_ = State::kFailed;
     }
+    return connected();
+}
 
+void WifiSession::close() {
     WiFi.disconnect(true);
     WiFi.mode(WIFI_OFF);
-    return synced;
+    if (state_ == State::kConnected || state_ == State::kNotTried) {
+        state_ = State::kClosed;
+    }
+}
+
+bool sync_time_with_ntp(
+    WifiSession& wifi,
+    uint32_t connect_timeout_ms,
+    uint32_t ntp_timeout_ms,
+    int64_t& out_epoch) {
+    out_epoch = 0;
+    ensure_utc_tz();
+
+    if (!wifi.connect(connect_timeout_ms)) {
+        Serial.println("[ntp] no Wi-Fi; sync skipped");
+        return false;
+    }
+
+    // The system clock is already seeded from the RTC at boot, so "time looks
+    // valid" proves nothing. Wait for the SNTP callback instead.
+    g_sntp_synced = false;
+    sntp_set_time_sync_notification_cb(on_sntp_synced);
+    configTzTime("UTC0", config::kNtpServerPrimary, config::kNtpServerSecondary);
+
+    const uint32_t start_ms = millis();
+    while (!g_sntp_synced && (millis() - start_ms) < ntp_timeout_ms) {
+        delay(50);
+    }
+    if (!g_sntp_synced) {
+        Serial.println("[ntp] sync timed out or failed");
+        return false;
+    }
+
+    const std::time_t now = std::time(nullptr);
+    if (now < kMinValidEpoch) {
+        Serial.println("[ntp] implausible time from NTP; ignored");
+        return false;
+    }
+    std::tm utc_tm{};
+    gmtime_r(&now, &utc_tm);
+    if (!M5.Rtc.setDateTime(&utc_tm)) {
+        Serial.println("[ntp] failed to write RTC");
+        return false;
+    }
+    out_epoch = static_cast<int64_t>(now);
+    Serial.printf("[ntp] synced epoch=%lld\n", static_cast<long long>(out_epoch));
+    return true;
 }

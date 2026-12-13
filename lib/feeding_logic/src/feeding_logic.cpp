@@ -15,6 +15,7 @@ struct JstDateTime {
     int day;      // 1-31
     int hour;     // 0-23
     int minute;   // 0-59
+    int second;   // 0-59
     int weekday;  // 0=Sun .. 6=Sat
 };
 
@@ -30,6 +31,7 @@ JstDateTime epoch_to_jst(int64_t utc_epoch) {
 
     const int hour = static_cast<int>(rem / 3600);
     const int minute = static_cast<int>((rem % 3600) / 60);
+    const int second = static_cast<int>(rem % 60);
 
     // 1970-01-01 was Thursday (4).
     int weekday = static_cast<int>((days + 4) % 7);
@@ -55,6 +57,7 @@ JstDateTime epoch_to_jst(int64_t utc_epoch) {
         static_cast<int>(d),
         hour,
         minute,
+        second,
         weekday,
     };
 }
@@ -142,7 +145,8 @@ DisplayText format_display(
     int64_t last_epoch,
     int64_t prev_epoch,
     bool clock_unset,
-    bool low_battery) {
+    bool low_battery,
+    bool unsent) {
     DisplayText out;
 
     if (last_epoch > 0) {
@@ -180,15 +184,39 @@ DisplayText format_display(
         out.main_time = "記録なし";
     }
 
-    if (clock_unset && low_battery) {
-        out.status_line = "時計未設定  充電して";
-    } else if (clock_unset) {
-        out.status_line = "時計未設定";
-    } else if (low_battery) {
-        out.status_line = "充電して";
+    const auto add_mark = [&out](const char* mark) {
+        if (!out.status_line.empty()) {
+            out.status_line += "  ";
+        }
+        out.status_line += mark;
+    };
+    if (clock_unset) {
+        add_mark("時計未設定");
+    }
+    if (unsent) {
+        add_mark("未送信");
+    }
+    if (low_battery) {
+        add_mark("充電して");
     }
 
     return out;
+}
+
+std::string format_iso_jst(int64_t utc_epoch) {
+    const JstDateTime t = epoch_to_jst(utc_epoch);
+    char buf[40];
+    std::snprintf(
+        buf,
+        sizeof(buf),
+        "%04d-%02d-%02dT%02d:%02d:%02d+09:00",
+        t.year,
+        t.month,
+        t.day,
+        t.hour,
+        t.minute,
+        t.second);
+    return buf;
 }
 
 bool is_battery_low(float voltage_v, float threshold_v) {

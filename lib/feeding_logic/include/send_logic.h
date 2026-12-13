@@ -1,0 +1,89 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <string>
+#include <vector>
+
+#include "feeding_logic.h"
+
+// Pure logic for sending recorded feedings to the webhook (spec: feeding-send).
+// Nothing here touches Wi-Fi, NVS or the clock, so it runs in native tests.
+
+namespace feeding {
+
+// One recorded feeding waiting to be sent.
+struct SendEvent {
+    int64_t fed_epoch = 0;    // UTC epoch seconds of the press
+    int16_t battery_mv = 0;   // battery voltage at the press in mV; <= 0 when unknown
+};
+
+// Unsent feedings, oldest first.
+using SendQueue = std::vector<SendEvent>;
+
+constexpr size_t kDefaultQueueCapacity = 64;
+constexpr size_t kDefaultMaxItemsPerBoot = 8;
+constexpr uint32_t kDefaultTotalTimeoutMs = 15000;
+
+// Webhook schema bounds for battery_v (mV).
+constexpr int kBatteryMinMv = 2500;
+constexpr int kBatteryMaxMv = 4500;
+
+// Appends an event; while the queue is over capacity the oldest events are
+// dropped. Returns how many were dropped.
+size_t enqueue(SendQueue& queue, const SendEvent& event, size_t capacity = kDefaultQueueCapacity);
+
+// Byte layout: [version=1][count] then per event int64 epoch + int16 mV, little endian.
+std::vector<uint8_t> serialize_queue(const SendQueue& queue);
+
+// Restores a queue. Returns false and leaves `out` empty when the data is
+// malformed (wrong version, count above capacity, or a length mismatch).
+bool deserialize_queue(
+    const uint8_t* data,
+    size_t length,
+    SendQueue& out,
+    size_t capacity = kDefaultQueueCapacity);
+
+// What to do with a queued event after the server answered.
+enum class SendOutcome {
+    kSent,         // 200: remove it and go on
+    kDrop,         // 400: retrying cannot fix it; remove it and go on
+    kKeepAndStop,  // anything else (403, 5xx, transport failure, unexpected): keep it, stop
+};
+
+// `http_status` is the HTTP status, or a negative value for transport failures.
+SendOutcome classify_response(int http_status);
+
+struct FlushResult {
+    size_t sent = 0;
+    size_t dropped = 0;
+    bool stopped_early = false;  // a failure, the item limit, or the time limit ended the run
+};
+
+// Sends queued events oldest first. `send` returns the HTTP status (or a
+// negative value) and receives the time left in the total budget so the caller
+// can bound a single request. `now_ms` is a monotonic millisecond clock.
+// At most `max_items` events are attempted, within `total_timeout_ms`.
+FlushResult flush_queue(
+    SendQueue& queue,
+    size_t max_items,
+    uint32_t total_timeout_ms,
+    const std::function<int(const SendEvent&, uint32_t remaining_ms)>& send,
+    const std::function<uint32_t()>& now_ms);
+
+// Builds the JSON body for one event. battery_v is left out when unknown or
+// outside the schema range. Returns false (and an empty `out`) when `device`
+// is not 1-32 plain characters without quotes, backslashes or control chars.
+bool build_event_json(const SendEvent& event, const char* device, std::string& out);
+
+// Sending is only attempted for a recorded feeding.
+bool should_send(BootAction action);
+
+// Redraw only when the "未送信" mark has to change after sending.
+bool should_redraw_after_send(bool mark_shown, bool unsent_remaining);
+
+// One beep when nothing is left unsent, three when unsent feedings remain.
+BuzzerSound sound_after_send(bool unsent_remaining);
+
+}  // namespace feeding
