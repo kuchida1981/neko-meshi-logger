@@ -82,7 +82,8 @@
   - USB を抜いて電源ボタンを長押し: ボタンの起動として扱われ、記録される。5分以内の再押下は無視される
   - ボタンの押下は、`reset_reason` ではなく `isPressed()` で見分けている。どちらの起動でも `reset_reason` は POWERON になる
   - 背面のリセットボタン（短押し・長押し）: `reset_reason=1 (POWERON)`、`btn_pwr_pressed=0` → 記録されない（`action=2`）。画面の内容は変わらず、音も鳴らない
-  - 未確認: 電源オフ中に USB ケーブルを物理的に挿したときの挙動（リセットと同じ `POWERON` で、ボタンが押されていなければ記録されないはず）
+  - USB ケーブルを抜いて挿し直す: `reset_reason=1 (POWERON)`、`btn_pwr_pressed=0` → 記録されない（`action=2`）。画面は描き直され、音は鳴らない
+  - 3つの経路（書き込み直後のリセット、背面のリセットボタン、USB の挿し直し）はどれも、ボタンを押していない POWERON として同じように扱われる。判別できたので、spec と design の方針（ボタン以外では記録しない）を変える必要はない
 
 ### 6. Wi-Fi の認証情報はリポジトリに含めない
 - `include/secrets.h` を `.gitignore` に入れ、ひな形として `secrets.example.h` をコミットする
