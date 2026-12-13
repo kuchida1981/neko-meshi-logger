@@ -21,6 +21,9 @@ constexpr uint32_t kWifiConnectTimeoutMs = 10000;
 // an ignored repress. To be tuned on the device.
 constexpr float kBeepRecordedHz = 2000.0f;
 constexpr uint32_t kBeepRecordedMs = 150;
+// Unsent feedings remain: three short beeps with a gap between them.
+constexpr int kBeepUnsentCount = 3;
+constexpr uint32_t kBeepUnsentGapMs = 120;
 constexpr float kBeepIgnoredHz = 500.0f;
 constexpr uint32_t kBeepIgnoredMs = 800;
 

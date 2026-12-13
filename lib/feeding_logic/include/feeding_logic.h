@@ -23,7 +23,8 @@ enum class BootAction {
 
 enum class BuzzerSound {
     kNone,
-    kRecorded,
+    kRecorded,         // one short beep: everything was sent
+    kRecordedUnsent,   // three short beeps: unsent feedings remain
     kIgnored,
 };
 
@@ -70,11 +71,16 @@ NtpRequirement decide_ntp_sync(
 BootDecision evaluate_boot(const BootDecisionInput& input);
 
 // Formats JST display strings from UTC epoch seconds and status flags.
+// Status marks are joined in the order: 時計未設定, 未送信, 充電して.
 DisplayText format_display(
     int64_t last_epoch,
     int64_t prev_epoch,
     bool clock_unset,
-    bool low_battery);
+    bool low_battery,
+    bool unsent = false);
+
+// Formats a UTC epoch as JST ISO 8601 with offset, e.g. "2026-12-08T13:43:00+09:00".
+std::string format_iso_jst(int64_t utc_epoch);
 
 // Returns true if battery voltage is below threshold.
 bool is_battery_low(float voltage_v, float threshold_v);
