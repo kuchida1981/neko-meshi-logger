@@ -24,6 +24,18 @@ constexpr uint32_t kBeepRecordedMs = 150;
 constexpr float kBeepIgnoredHz = 500.0f;
 constexpr uint32_t kBeepIgnoredMs = 800;
 
+// Sending to the n8n webhook (feeding-send).
+// Device name sent as "device" (1-32 chars, plain ASCII, no quotes or backslashes).
+constexpr const char* kDeviceName = "logger 1";
+// Unsent feedings kept on the device; the oldest are dropped beyond this.
+constexpr int kSendQueueCapacity = 64;
+// At most this many queued feedings are sent per boot, oldest first.
+constexpr int kSendMaxItemsPerBoot = 8;
+// Total time budget (ms) for all POSTs in one boot.
+constexpr uint32_t kSendTotalTimeoutMs = 15000;
+// Time limit (ms) for a single POST.
+constexpr uint32_t kSendRequestTimeoutMs = 5000;
+
 // NTP servers (primary + fallback).
 constexpr const char* kNtpServerPrimary = "ntp.nict.jp";
 constexpr const char* kNtpServerSecondary = "pool.ntp.org";
