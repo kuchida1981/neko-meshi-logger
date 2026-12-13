@@ -48,10 +48,11 @@ int64_t rtc_datetime_to_epoch(const m5::rtc_datetime_t& dt) {
 RtcStatus read_rtc_status() {
     RtcStatus status;
     const bool volt_low = M5.Rtc.getVoltLow();
-    status.voltage_ok = !volt_low;
 
     const auto dt = M5.Rtc.getDateTime();
     status.now_epoch = rtc_datetime_to_epoch(dt);
+    // A failed I2C read yields epoch 0; trusting it would record 0 as the last feeding.
+    status.voltage_ok = !volt_low && (status.now_epoch >= kMinValidEpoch);
 
     Serial.printf("[rtc] volt_low=%d, epoch=%lld\n",
                   volt_low ? 1 : 0,
