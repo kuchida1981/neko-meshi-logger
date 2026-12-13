@@ -175,9 +175,10 @@ void setup() {
 
     play_buzzer(sound);
 
-    Serial.printf("[boot] action=%d, should_draw=%d, powering off\n",
+    Serial.printf("[boot] action=%d, should_draw=%d, elapsed=%lu ms, powering off\n",
                   static_cast<int>(decision.action),
-                  decision.should_draw ? 1 : 0);
+                  decision.should_draw ? 1 : 0,
+                  static_cast<unsigned long>(millis()));
     Serial.flush();
 
     M5.Power.powerOff();
