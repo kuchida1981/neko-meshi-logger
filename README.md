@@ -30,7 +30,7 @@ flowchart LR
 
     sheets["Google Spreadsheet"]
 
-    coreink -- "(Phase 2〜)" --> n8n --> sheets
+    coreink -- "HTTPS" --> n8n --> sheets
 ```
 
 端末の flash を正しいデータとして扱う。n8n と記録先は、後から見返すためのログとして使う。
@@ -39,8 +39,8 @@ flowchart LR
 
 | Phase | 内容 | 状態 |
 | --- | --- | --- |
-| 1. 端末単体 | 押す → 記録 → 画面表示 → 電源オフ。5分以内の再押下は無視する。記録と二度押しはブザーで知らせる。ボタン以外の起動では記録しない。NTP は必要なときだけ使う。電池が少ないと「充電して」を出す | 実装済み・実機で確認済み（[add-feeding-button-standalone](openspec/changes/archive/2026-12-13-add-feeding-button-standalone/)）。電池の持ちなど、運用しながら確かめる項目は [#5](https://github.com/kuchida1981/neko-meshi-logger/issues/5) |
-| 2. 送信 | n8n の Webhook に HTTPS で送る（押した時刻、端末名、電池電圧）。未送信の記録は端末に保存して次回まとめて送り、画面に「未送信」を出す。ブザー1回は「送信できた」、3回は「未送信」になる | 実装済み・実機で確認済み（[add-feeding-send](openspec/changes/archive/2026-12-13-add-feeding-send/)）。実機で未確認の項目は [#7](https://github.com/kuchida1981/neko-meshi-logger/issues/7) |
+| 1. 端末単体 | 押す → 記録 → 画面表示 → 電源オフ。5分以内の再押下は無視する。記録と二度押しはブザーで知らせる。ボタン以外の起動では記録しない。時計が信用できないときだけ NTP で合わせる。電池が少ないと「充電して」を出す | 実装済み・実機で確認済み（[add-feeding-button-standalone](openspec/changes/archive/2026-12-13-add-feeding-button-standalone/)）。電池の持ちなど、運用しながら確かめる項目は [#5](https://github.com/kuchida1981/neko-meshi-logger/issues/5) |
+| 2. 送信 | n8n の Webhook に HTTPS で送る（押した時刻、端末名、電池電圧）。送るついでに NTP で時計も合わせる。未送信の記録は端末に保存して次回まとめて送り、画面に「未送信」を出す。ブザー1回は「送信できた」、3回は「未送信」になる | 実装済み・実機で確認済み（[add-feeding-send](openspec/changes/archive/2026-12-13-add-feeding-send/)）。実機で未確認の項目は [#7](https://github.com/kuchida1981/neko-meshi-logger/issues/7) |
 | 3. n8n と記録先 | 秘密のヘッダーによる認証、データの検証、Google Spreadsheet への記録（[feeding-webhook](openspec/specs/feeding-webhook/spec.md)） | 稼働中 |
 | 後で検討 | 誤って押した記録の取り消し、定期的に起こしての電池監視、記録先から最後の時刻を取ってくる流れ（端末が2台以上になったとき） | 未定 |
 
@@ -52,6 +52,6 @@ flowchart LR
 
 ## 開発
 
-- ファームウェア: PlatformIO + Arduino + M5Unified（予定）
-- Wi-Fi の認証情報は `include/secrets.h` に書く。このファイルはリポジトリに含めない
+- ファームウェア: PlatformIO + Arduino + M5Unified
+- Wi-Fi の認証情報、Webhook の URL、API キーは `include/secrets.h` に書く（雛形は `include/secrets.example.h`）。このファイルはリポジトリに含めない
 - 仕様の管理: [OpenSpec](https://github.com/Fission-AI/OpenSpec)
