@@ -149,8 +149,10 @@ void setup() {
             send_queued(queue);
             save_send_queue(queue);
 
-            // Time sync rides on the same connection (spec: device-clock). It
-            // runs after the send so a slow NTP never delays the record.
+            // Time sync rides on the same connection (spec: device-clock,
+            // "送信でつないだときも時刻を合わせる"). It runs on every send session,
+            // regardless of the N-day interval, because the connection is already
+            // open. It runs after the send so a slow NTP never delays the record.
             if (!ntp_succeeded) {
                 int64_t epoch = 0;
                 if (sync_time_with_ntp(
