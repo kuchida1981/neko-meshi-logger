@@ -14,9 +14,18 @@ void render_feeding_display(const feeding::DisplayText& text) {
     gfx.setTextColor(TFT_BLACK, TFT_WHITE);
 
     // Header: "ごはん  12/08(火)" or "ごはん"
+    // Full-width weekdays (e.g. "日") can push the closing ")" past the 200px
+    // panel at 24px, so fall back to 20px when the header does not fit.
+    constexpr int kMarginX = 8;
+    const int max_header_w = gfx.width() - kMarginX * 2;
     gfx.setFont(&fonts::lgfxJapanGothic_24);
+    int header_y = 14;
+    if (gfx.textWidth(text.header_label.c_str()) > max_header_w) {
+        gfx.setFont(&fonts::lgfxJapanGothic_20);
+        header_y = 16;
+    }
     gfx.setTextDatum(textdatum_t::top_left);
-    gfx.drawString(text.header_label.c_str(), 8, 14);
+    gfx.drawString(text.header_label.c_str(), kMarginX, header_y);
 
     gfx.drawFastHLine(8, 46, gfx.width() - 16, TFT_BLACK);
 

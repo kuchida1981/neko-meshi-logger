@@ -10,6 +10,7 @@ bool is_woken_by_power_button() {
     Serial.printf("[wake] reset_reason=%d, btn_pwr_pressed=%d\n",
                   static_cast<int>(reason), pwr_pressed ? 1 : 0);
 
-    // Provisional check until verified on physical hardware (task 4.1).
+    // Verified on hardware (task 4.1, design Decision 5): both a flash-time reset
+    // and a button press report POWERON, so the held button is what tells them apart.
     return (reason == ESP_RST_POWERON) && pwr_pressed;
 }
