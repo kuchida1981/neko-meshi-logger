@@ -5,6 +5,7 @@
 #include "config.h"
 #include "display_epd.h"
 #include "feeding_logic.h"
+#include "firmware_version.h"
 #include "send_logic.h"
 #include "storage.h"
 #include "wake_reason.h"
@@ -57,6 +58,7 @@ feeding::FlushResult send_queued(feeding::SendQueue& queue) {
 
 void setup() {
     Serial.begin(115200);
+    Serial.printf("[boot] version=%s\n", FW_VERSION);
 
     auto cfg = M5.config();
     // The e-paper keeps its image without power. Clearing it on boot would wipe
