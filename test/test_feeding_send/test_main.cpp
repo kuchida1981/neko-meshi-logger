@@ -336,6 +336,36 @@ void test_json_rejects_invalid_device_names() {
     TEST_ASSERT_TRUE(feeding::build_event_json(e, std::string(32, 'x').c_str(), json));
 }
 
+void test_json_fw_version() {
+    std::string json;
+    const SendEvent e{jst_epoch(0, 13, 43, 12), 3925};
+    TEST_ASSERT_TRUE(feeding::build_event_json(e, "logger 1", json, "0.3.0"));
+    TEST_ASSERT_EQUAL_STRING(
+        "{\"fed_at\":\"2026-12-08T13:43:12+09:00\",\"device\":\"logger 1\",\"battery_v\":3.93,"
+        "\"fw_version\":\"0.3.0\"}",
+        json.c_str());
+    // unknown and dirty versions are sent as they are.
+    TEST_ASSERT_TRUE(feeding::build_event_json(e, "d", json, "unknown"));
+    TEST_ASSERT_NOT_EQUAL(std::string::npos, json.find("\"fw_version\":\"unknown\""));
+    TEST_ASSERT_TRUE(feeding::build_event_json(e, "d", json, "0.2.1-3-g1a2b3c4-dirty"));
+    TEST_ASSERT_NOT_EQUAL(std::string::npos, json.find("\"fw_version\":\"0.2.1-3-g1a2b3c4-dirty\""));
+    // fw_version is also sent when the battery value is left out.
+    TEST_ASSERT_TRUE(feeding::build_event_json(SendEvent{e.fed_epoch, 0}, "d", json, "0.3.0"));
+    TEST_ASSERT_EQUAL_size_t(std::string::npos, json.find("battery_v"));
+    TEST_ASSERT_NOT_EQUAL(std::string::npos, json.find("\"fw_version\":\"0.3.0\""));
+}
+
+void test_json_leaves_out_an_unusable_fw_version() {
+    std::string json;
+    const SendEvent e{jst_epoch(0, 13, 43, 12), 3925};
+    const char* bad[] = {nullptr, "", "a b", "a\"b", "a\\b", "a\nb", "\x7f", "caf\xc3\xa9"};
+    for (const char* v : bad) {
+        TEST_ASSERT_TRUE(feeding::build_event_json(e, "d", json, v));
+        TEST_ASSERT_EQUAL_size_t(std::string::npos, json.find("fw_version"));
+        TEST_ASSERT_EQUAL_CHAR('}', json.back());
+    }
+}
+
 // --- 2.4 redraw, sound, marks ---
 
 void test_should_send_only_for_a_recorded_feeding() {
@@ -397,6 +427,8 @@ int main() {
     RUN_TEST(test_json_battery_bounds);
     RUN_TEST(test_json_only_schema_fields);
     RUN_TEST(test_json_rejects_invalid_device_names);
+    RUN_TEST(test_json_fw_version);
+    RUN_TEST(test_json_leaves_out_an_unusable_fw_version);
     RUN_TEST(test_should_send_only_for_a_recorded_feeding);
     RUN_TEST(test_redraw_only_when_the_mark_changes);
     RUN_TEST(test_sound_after_send);

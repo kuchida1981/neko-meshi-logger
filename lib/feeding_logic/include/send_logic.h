@@ -80,7 +80,11 @@ FlushResult flush_queue(
 // Builds the JSON body for one event. battery_v is left out when unknown or
 // outside the schema range. Returns false (and an empty `out`) when `device`
 // is not 1-32 plain characters without quotes, backslashes or control chars.
-bool build_event_json(const SendEvent& event, const char* device, std::string& out);
+// fw_version is added when it is non-empty printable ASCII without spaces,
+// quotes or backslashes (e.g. "0.3.0", "unknown", "0.2.1-3-g1a2b3c4-dirty");
+// otherwise it is left out and the record is still sent.
+bool build_event_json(const SendEvent& event, const char* device, std::string& out,
+                      const char* fw_version = nullptr);
 
 // Sending is only attempted for a recorded feeding.
 bool should_send(BootAction action);

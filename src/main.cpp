@@ -30,7 +30,7 @@ feeding::FlushResult send_queued(feeding::SendQueue& queue) {
         config::kSendTotalTimeoutMs,
         [&client](const feeding::SendEvent& event, uint32_t remaining_ms) {
             std::string body;
-            if (!feeding::build_event_json(event, kSendDeviceName, body)) {
+            if (!feeding::build_event_json(event, kSendDeviceName, body, FW_VERSION)) {
                 Serial.println("[send] invalid device name; nothing sent");
                 return -1;
             }
