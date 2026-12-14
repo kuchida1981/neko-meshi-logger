@@ -87,6 +87,13 @@ void test_serialize_roundtrip_full_queue() {
     TEST_ASSERT_EQUAL_INT64(q.back().fed_epoch, restored.back().fed_epoch);
 }
 
+void test_max_serialized_queue_size_matches_serialization() {
+    for (size_t n : {0u, 1u, 64u, 255u}) {
+        TEST_ASSERT_EQUAL_UINT(feeding::serialize_queue(make_queue(n)).size(),
+                               feeding::max_serialized_queue_size(n));
+    }
+}
+
 void test_serialize_empty_queue() {
     const auto bytes = feeding::serialize_queue(SendQueue{});
     SendQueue restored = make_queue(2);
@@ -371,6 +378,7 @@ int main() {
     RUN_TEST(test_enqueue_65th_drops_oldest);
     RUN_TEST(test_serialize_roundtrip_survives_power_loss);
     RUN_TEST(test_serialize_roundtrip_full_queue);
+    RUN_TEST(test_max_serialized_queue_size_matches_serialization);
     RUN_TEST(test_serialize_empty_queue);
     RUN_TEST(test_deserialize_rejects_malformed_data_as_empty);
     RUN_TEST(test_classify_response);

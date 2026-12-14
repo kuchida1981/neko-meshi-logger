@@ -117,7 +117,7 @@ EOF
 
 書き込みには、端末とパソコンを USB ケーブルでつなぐ。`include/secrets.h` が必要（git 管理外）。`secrets.h` や `.pio/` は追跡されていないので、版の `-dirty` の原因にならない。
 
-実運用（冷蔵庫に置く端末）は `coreink-release` 環境で書き込む。版が `MAJOR.MINOR.PATCH`（`v` なし、例: `0.2.0`）でなければビルドが失敗し、書き込みには進まない。
+実運用（冷蔵庫に置く端末）は `coreink-release` 環境で書き込む。版が `MAJOR.MINOR.PATCH`（`v` なし、例: `0.2.0`）でなければビルドが失敗し、書き込みには進まない。`include/secrets.h` がない、または `WEBHOOK_URL` が `https://` で始まらない・プレースホルダー（`example.com` 系）のままの場合も失敗する（ダミーの認証情報入りの版を出さないため）。この判定は `scripts/fw_version.py` にあり、`python -m unittest discover -s scripts` でテストできる（CI でも実行）。
 
 ```bash
 git tag -a 0.2.0 -m "..."      # 先にタグを打つ
