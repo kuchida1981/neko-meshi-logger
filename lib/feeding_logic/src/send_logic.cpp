@@ -26,6 +26,10 @@ uint64_t get_le(const uint8_t* data, int bytes) {
 
 }  // namespace
 
+size_t max_serialized_queue_size(size_t capacity) {
+    return kHeaderSize + capacity * kEntrySize;
+}
+
 size_t enqueue(SendQueue& queue, const SendEvent& event, size_t capacity) {
     queue.push_back(event);
     size_t dropped = 0;

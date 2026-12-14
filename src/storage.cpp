@@ -7,6 +7,10 @@
 
 #include "config.h"
 
+static_assert(config::kSendQueueCapacity > 0 &&
+                  config::kSendQueueCapacity <= static_cast<int>(feeding::kMaxQueueCapacity),
+              "config::kSendQueueCapacity must fit the 1-byte count of the stored queue (1..255)");
+
 StoredState load_stored_state() {
     StoredState state;
     Preferences prefs;
@@ -43,10 +47,11 @@ feeding::SendQueue load_send_queue() {
         return queue;
     }
     const size_t length = prefs.getBytesLength(config::kNvsKeySendQueue);
-    if (length > 0 && length <= 2 + feeding::kDefaultQueueCapacity * 10) {
+    if (length > 0 && length <= feeding::max_serialized_queue_size(config::kSendQueueCapacity)) {
         std::vector<uint8_t> bytes(length);
         if (prefs.getBytes(config::kNvsKeySendQueue, bytes.data(), length) == length) {
-            if (!feeding::deserialize_queue(bytes.data(), bytes.size(), queue)) {
+            if (!feeding::deserialize_queue(bytes.data(), bytes.size(), queue,
+                                            config::kSendQueueCapacity)) {
                 Serial.println("[queue] malformed data in NVS; treated as empty");
             }
         }

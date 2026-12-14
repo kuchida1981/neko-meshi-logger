@@ -123,7 +123,8 @@ void setup() {
         save_feeding_epochs(decision.new_last_epoch, decision.new_prev_epoch);
         // Queue the feeding before sending, so it survives a power loss mid-send.
         const size_t dropped = feeding::enqueue(
-            queue, feeding::SendEvent{decision.new_last_epoch, batt_mv});
+            queue, feeding::SendEvent{decision.new_last_epoch, batt_mv},
+            config::kSendQueueCapacity);
         if (dropped > 0) {
             Serial.printf("[queue] full: dropped %u oldest\n", static_cast<unsigned>(dropped));
         }

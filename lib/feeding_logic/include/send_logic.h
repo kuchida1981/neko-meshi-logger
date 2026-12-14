@@ -23,6 +23,8 @@ struct SendEvent {
 using SendQueue = std::vector<SendEvent>;
 
 constexpr size_t kDefaultQueueCapacity = 64;
+// The serialized count is one byte, so a queue never holds more than this.
+constexpr size_t kMaxQueueCapacity = 255;
 constexpr size_t kDefaultMaxItemsPerBoot = 8;
 constexpr uint32_t kDefaultTotalTimeoutMs = 15000;
 
@@ -33,6 +35,9 @@ constexpr int kBatteryMaxMv = 4500;
 // Appends an event; while the queue is over capacity the oldest events are
 // dropped. Returns how many were dropped.
 size_t enqueue(SendQueue& queue, const SendEvent& event, size_t capacity = kDefaultQueueCapacity);
+
+// Largest serialized size of a queue holding `capacity` events (header + entries).
+size_t max_serialized_queue_size(size_t capacity);
 
 // Byte layout: [version=1][count] then per event int64 epoch + int16 mV, little endian.
 std::vector<uint8_t> serialize_queue(const SendQueue& queue);

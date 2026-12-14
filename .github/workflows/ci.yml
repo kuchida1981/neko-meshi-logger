@@ -29,10 +29,23 @@ jobs:
             pio-native-${{ runner.os }}-
 
       - name: Install PlatformIO
-        run: pip install --quiet platformio
+        run: pip install --quiet "platformio==6.1.19"
 
       - name: Run native unit tests
         run: pio test -e native
+
+  script-test:
+    name: Build Script Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run scripts/fw_version.py tests
+        run: python -m unittest discover -s scripts -v
 
   coreink-build:
     name: CoreInk Firmware Build
@@ -54,7 +67,7 @@ jobs:
             pio-coreink-${{ runner.os }}-
 
       - name: Install PlatformIO
-        run: pip install --quiet platformio
+        run: pip install --quiet "platformio==6.1.19"
 
       - name: Build CoreInk firmware
         run: pio run -e coreink
