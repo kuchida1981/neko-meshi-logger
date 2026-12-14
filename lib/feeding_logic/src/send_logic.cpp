@@ -120,7 +120,25 @@ FlushResult flush_queue(
     return result;
 }
 
-bool build_event_json(const SendEvent& event, const char* device, std::string& out) {
+namespace {
+
+bool is_sendable_fw_version(const char* version) {
+    if (version == nullptr || version[0] == '\0') {
+        return false;
+    }
+    for (const char* p = version; *p != '\0'; ++p) {
+        const unsigned char c = static_cast<unsigned char>(*p);
+        if (c <= 0x20 || c >= 0x7F || c == '"' || c == '\\') {
+            return false;
+        }
+    }
+    return true;
+}
+
+}  // namespace
+
+bool build_event_json(const SendEvent& event, const char* device, std::string& out,
+                      const char* fw_version) {
     out.clear();
     if (device == nullptr) {
         return false;
@@ -142,6 +160,11 @@ bool build_event_json(const SendEvent& event, const char* device, std::string& o
         char buf[24];
         std::snprintf(buf, sizeof(buf), ",\"battery_v\":%d.%02d", centivolts / 100, centivolts % 100);
         json += buf;
+    }
+    if (is_sendable_fw_version(fw_version)) {
+        json += ",\"fw_version\":\"";
+        json += fw_version;
+        json += "\"";
     }
     json += "}";
     out = json;

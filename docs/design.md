@@ -75,10 +75,11 @@ Webhookは秘密のヘッダーで認証し（合わなければ403）、下の�
 - `fed_at`: ボタンを押した時刻。オフセット付きのISO 8601。省略するとn8nの受信時刻
 - `device`: 端末名。省略すると `unknown`
 - `battery_v`: 電池電圧（V）の数値。測れないときや、2.5〜4.5の範囲外のときは項目ごと省略する（空文字やnullは送らない）。範囲外の値を送ると、記録ごと400で断られるため
+- `fw_version`: 端末のファームウェアの版（文字列、例: `0.3.0`）。省略するとn8nが `unknown` にする（版を送らない古い端末のため）。`unknown` や `-dirty` の版もそのまま受け付ける。空文字は400になるので、端末は版が使えないときは項目ごと省略する。送るのは送信時の版で、未送信キューの形式は変えない
 
 データの形の定義は [schema/cat-feeding-event.schema.json](../schema/cat-feeding-event.schema.json)。上の項目以外は受け付けない。
 
-スプレッドシートには、`fed_at` と `received_at` を `2026-12-11 00:57:49` の形（日本時間）で書く。日時として扱えるようにするため。
+スプレッドシートの列は `fed_at`、`received_at`、`device`、`battery_v`、`fw_version`。`fed_at` と `received_at` を `2026-12-11 00:57:49` の形（日本時間）で書く。日時として扱えるようにするため。
 
 ### 動作確認（curl）
 
@@ -91,11 +92,11 @@ curl -XPOST \
     -H"content-type: application/json" \
     -d'@-' \
     "https://$n8n_host/webhook/cat-feeding" <<EOF
-{"fed_at":"2026-12-11T00:57:49+09:00","device":"hogoe","battery_v":3.92}
+{"fed_at":"2026-12-11T00:57:49+09:00","device":"hogoe","battery_v":3.92,"fw_version":"0.3.0"}
 EOF
 ```
 
-項目は全部省略できるので、最小だと `{}` でも通る（時刻は受信時刻、端末名は `unknown`）。
+項目は全部省略できるので、最小だと `{}` でも通る（時刻は受信時刻、端末名と版は `unknown`）。
 
 スキーマに合わない例。`battery_v` を文字列で送る、`received_at` のような知らない項目を付ける、などは400で返り、`errors` に理由が入る。シートには書かれない。
 
@@ -111,7 +112,7 @@ EOF
 - 起動のたびにシリアルログへ `[boot] version=<版>` を出す。タグの付いたコミットなら `0.1.0`、先のコミットなら `0.1.0-3-g1a2b3c4`、未コミットの変更があれば末尾に `-dirty` が付く。
 - タグがない、`.git` がない、git コマンドがない場合は `unknown` になる（ビルドは成功する）。
 - 現場に出す端末は、タグの付いたクリーンな作業ツリーからビルドする（`-dirty` や `unknown` の版を出回らせない）。これは `coreink-release` 環境が強制する（下記）。
-- 版は webhook の JSON には載せない（スキーマが `additionalProperties: false` のため。載せるなら受け側の更新が先）。
+- 版は webhook の JSON に `fw_version` として載せる。スキーマが `additionalProperties: false` なので、**受け側（n8nとシートの列）を先に更新してから、端末を更新する**。先に端末を更新すると、記録が400で断られて端末が捨てる。
 
 ### 端末への書き込み
 
