@@ -65,3 +65,7 @@ pio run -e coreink -t upload  # 開発用に書き込む（版の制約なし）
 ```
 
 冷蔵庫に置く実運用の端末は、タグを打ってから `coreink-release` 環境で書き込む。手順は [docs/design.md の「端末への書き込み」](docs/design.md#端末への書き込み) を参照。
+
+## ライセンス
+
+[MIT License](LICENSE)
