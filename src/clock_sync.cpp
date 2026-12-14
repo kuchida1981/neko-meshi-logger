@@ -3,6 +3,7 @@
 #include <M5Unified.h>
 #include <WiFi.h>
 #include <esp_sntp.h>
+#include <atomic>
 #include <cstdlib>
 #include <ctime>
 
@@ -63,7 +64,7 @@ RtcStatus read_rtc_status() {
 
 namespace {
 
-volatile bool g_sntp_synced = false;
+std::atomic<bool> g_sntp_synced{false};
 
 void on_sntp_synced(struct timeval*) {
     g_sntp_synced = true;
@@ -93,14 +94,16 @@ bool WifiSession::connect(uint32_t timeout_ms) {
         Serial.println("[wifi] connect timed out");
         WiFi.disconnect(true);
         WiFi.mode(WIFI_OFF);
-        state_ = State::kFailed;
     }
     return connected();
 }
 
 void WifiSession::close() {
-    WiFi.disconnect(true);
-    WiFi.mode(WIFI_OFF);
+    // Wi-Fi was never started (kNotTried) or was already shut down (kFailed).
+    if (state_ == State::kConnected) {
+        WiFi.disconnect(true);
+        WiFi.mode(WIFI_OFF);
+    }
     if (state_ == State::kConnected || state_ == State::kNotTried) {
         state_ = State::kClosed;
     }

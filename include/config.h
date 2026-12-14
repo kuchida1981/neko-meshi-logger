@@ -7,6 +7,8 @@ namespace config {
 // Minimum interval between feedings; presses closer than this are treated as accidental.
 constexpr int64_t kFeedingIgnoreWindowSec = 5 * 60;
 
+// Currently unused: the clock is resynced on every send session instead of
+// every N days. Kept as a placeholder for a future periodic refresh.
 // Days between periodic NTP resyncs when the RTC is otherwise trusted.
 constexpr int64_t kNtpResyncDays = 14;
 constexpr int64_t kNtpResyncIntervalSec = kNtpResyncDays * 24 * 60 * 60;
