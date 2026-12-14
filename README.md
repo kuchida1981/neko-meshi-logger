@@ -55,3 +55,13 @@ flowchart LR
 - ファームウェア: PlatformIO + Arduino + M5Unified
 - Wi-Fi の認証情報、Webhook の URL、API キーは `include/secrets.h` に書く（雛形は `include/secrets.example.h`）。このファイルはリポジトリに含めない
 - 仕様の管理: [OpenSpec](https://github.com/Fission-AI/OpenSpec)
+
+基本のコマンド:
+
+```bash
+pio test -e native            # ロジックのユニットテスト（実機不要）
+pio run -e coreink            # 開発ビルド
+pio run -e coreink -t upload  # 開発用に書き込む（版の制約なし）
+```
+
+冷蔵庫に置く実運用の端末は、タグを打ってから `coreink-release` 環境で書き込む。手順は [docs/design.md の「端末への書き込み」](docs/design.md#端末への書き込み) を参照。

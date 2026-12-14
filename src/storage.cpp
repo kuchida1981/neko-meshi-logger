@@ -26,17 +26,27 @@ StoredState load_stored_state() {
 void save_feeding_epochs(int64_t last_epoch, int64_t prev_epoch) {
     Preferences prefs;
     if (prefs.begin(config::kNvsNamespace, false)) {
-        prefs.putLong64(config::kNvsKeyLastEpoch, last_epoch);
-        prefs.putLong64(config::kNvsKeyPrevEpoch, prev_epoch);
+        const size_t last_written = prefs.putLong64(config::kNvsKeyLastEpoch, last_epoch);
+        const size_t prev_written = prefs.putLong64(config::kNvsKeyPrevEpoch, prev_epoch);
         prefs.end();
+        if (last_written == 0 || prev_written == 0) {
+            Serial.println("[nvs] failed to write feeding epochs");
+        }
+    } else {
+        Serial.println("[nvs] failed to open namespace for writing (feeding epochs)");
     }
 }
 
 void save_last_ntp_epoch(int64_t last_ntp_epoch) {
     Preferences prefs;
     if (prefs.begin(config::kNvsNamespace, false)) {
-        prefs.putLong64(config::kNvsKeyLastNtpEpoch, last_ntp_epoch);
+        const size_t written = prefs.putLong64(config::kNvsKeyLastNtpEpoch, last_ntp_epoch);
         prefs.end();
+        if (written == 0) {
+            Serial.println("[nvs] failed to write last NTP epoch");
+        }
+    } else {
+        Serial.println("[nvs] failed to open namespace for writing (last NTP epoch)");
     }
 }
 
@@ -44,10 +54,14 @@ feeding::SendQueue load_send_queue() {
     feeding::SendQueue queue;
     Preferences prefs;
     if (!prefs.begin(config::kNvsNamespace, true)) {
+        Serial.println("[nvs] failed to open namespace for reading (send queue)");
         return queue;
     }
     const size_t length = prefs.getBytesLength(config::kNvsKeySendQueue);
-    if (length > 0 && length <= feeding::max_serialized_queue_size(config::kSendQueueCapacity)) {
+    if (length > feeding::max_serialized_queue_size(config::kSendQueueCapacity)) {
+        Serial.printf("[queue] blob too large in NVS (%u bytes); treated as empty\n",
+                      static_cast<unsigned>(length));
+    } else if (length > 0) {
         std::vector<uint8_t> bytes(length);
         if (prefs.getBytes(config::kNvsKeySendQueue, bytes.data(), length) == length) {
             if (!feeding::deserialize_queue(bytes.data(), bytes.size(), queue,
@@ -64,7 +78,12 @@ void save_send_queue(const feeding::SendQueue& queue) {
     const std::vector<uint8_t> bytes = feeding::serialize_queue(queue);
     Preferences prefs;
     if (prefs.begin(config::kNvsNamespace, false)) {
-        prefs.putBytes(config::kNvsKeySendQueue, bytes.data(), bytes.size());
+        const size_t written = prefs.putBytes(config::kNvsKeySendQueue, bytes.data(), bytes.size());
         prefs.end();
+        if (written != bytes.size()) {
+            Serial.println("[nvs] failed to write send queue");
+        }
+    } else {
+        Serial.println("[nvs] failed to open namespace for writing (send queue)");
     }
 }

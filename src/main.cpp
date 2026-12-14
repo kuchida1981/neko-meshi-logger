@@ -90,7 +90,8 @@ void setup() {
     WifiSession wifi;
 
     // A clock that cannot be trusted must be fixed before anything is recorded.
-    // The periodic refresh (kOptionalRefresh) waits for the sending session below.
+    // kOptionalRefresh (periodic resync) is currently unused; the clock is
+    // resynced during the sending session below.
     bool ntp_succeeded = false;
     int64_t ntp_epoch = 0;
     if (ntp_req == feeding::NtpRequirement::kRequired) {
