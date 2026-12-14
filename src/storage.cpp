@@ -53,8 +53,8 @@ void save_last_ntp_epoch(int64_t last_ntp_epoch) {
 feeding::SendQueue load_send_queue() {
     feeding::SendQueue queue;
     Preferences prefs;
+    // Read-only open fails on the first boot, before the namespace exists; not an error.
     if (!prefs.begin(config::kNvsNamespace, true)) {
-        Serial.println("[nvs] failed to open namespace for reading (send queue)");
         return queue;
     }
     const size_t length = prefs.getBytesLength(config::kNvsKeySendQueue);
@@ -63,11 +63,11 @@ feeding::SendQueue load_send_queue() {
                       static_cast<unsigned>(length));
     } else if (length > 0) {
         std::vector<uint8_t> bytes(length);
-        if (prefs.getBytes(config::kNvsKeySendQueue, bytes.data(), length) == length) {
-            if (!feeding::deserialize_queue(bytes.data(), bytes.size(), queue,
-                                            config::kSendQueueCapacity)) {
-                Serial.println("[queue] malformed data in NVS; treated as empty");
-            }
+        if (prefs.getBytes(config::kNvsKeySendQueue, bytes.data(), length) != length) {
+            Serial.println("[queue] failed to read data from NVS; treated as empty");
+        } else if (!feeding::deserialize_queue(bytes.data(), bytes.size(), queue,
+                                               config::kSendQueueCapacity)) {
+            Serial.println("[queue] malformed data in NVS; treated as empty");
         }
     }
     prefs.end();
