@@ -5,7 +5,7 @@
 - [x] 1.1 `FW_VERSION` が未定義なら `"unknown"` を定義するヘッダを `include/` に追加し、`native` の既存テストがビルド・成功することを `pio test -e native` で確認する
 - [x] 1.2 `git describe --tags --dirty` の結果 (失敗時は `unknown`) を `-DFW_VERSION` として注入する `pre:` スクリプトを追加し、`coreink` 環境の `extra_scripts` に登録する。タグ付きコミット・タグより先・未コミットの変更・タグなし・`.git` なしのそれぞれで、決まる版が仕様どおりであることを確認する
 - [x] 1.3 `src/main.cpp` の `Serial.begin` 直後に `[boot] version=<FW_VERSION>` を出力し、`pio run -e coreink` が成功することを確認する
-- [ ] 1.4 実機に書き込み、シリアルログに版が出力されることを確認する (タグ `0.1.0` のコミットでは `0.1.0`)
+- [x] 1.4 実機に書き込み、シリアルログに版が出力されることを確認する (タグ `0.1.0` のコミットでは `0.1.0`)
 
 ## 2. 互換性とドキュメント
 
