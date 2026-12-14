@@ -2,13 +2,13 @@
 
 ## 1. 二度押しの音を下降音にする
 
-- [ ] 1.1 `include/config.h` の `kBeepIgnoredHz` / `kBeepIgnoredMs` を、3 段（2000Hz・250ms、1500Hz・250ms、1000Hz・350ms）の定数に置き換え、`pio run -e coreink` が成功することを確認する
-- [ ] 1.2 `src/buzzer.cpp` の `kIgnored` を、3 段を順に（前の音が終わるのを待って）鳴らすようにし、`pio run -e coreink` と `pio test -e native` が成功することを確認する
+- [x] 1.1 `include/config.h` の `kBeepIgnoredHz` / `kBeepIgnoredMs` を、3 段（2000Hz・250ms、1500Hz・250ms、1000Hz・350ms）の定数に置き換え、`pio run -e coreink` が成功することを確認する
+- [x] 1.2 `src/buzzer.cpp` の `kIgnored` を、3 段を順に（前の音が終わるのを待って）鳴らすようにし、`pio run -e coreink` と `pio test -e native` が成功することを確認する
 
 ## 2. ドキュメントと仕様
 
-- [ ] 2.1 `docs/design.md` の「長く低く」の記述 3 箇所（フロー図、動作表、確認項目）を下降音に直し、`grep -n "長く低" docs/design.md` が 0 件になることを確認する
-- [ ] 2.2 `openspec validate change-ignored-sound-to-falling-tone` が通ることを確認する
+- [x] 2.1 `docs/design.md` の「長く低く」の記述 3 箇所（フロー図、動作表、確認項目）を下降音に直し、`grep -n "長く低" docs/design.md` が 0 件になることを確認する
+- [x] 2.2 `openspec validate change-ignored-sound-to-falling-tone` が通ることを確認する
 
 ## 3. 実機確認
 
