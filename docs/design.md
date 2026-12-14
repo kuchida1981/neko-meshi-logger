@@ -110,8 +110,33 @@ EOF
 - ビルド時に `scripts/fw_version.py` が `git describe --tags --dirty` を実行し、結果を `FW_VERSION` として埋め込む。`coreink` 環境だけに適用され、`native` のテストには影響しない。
 - 起動のたびにシリアルログへ `[boot] version=<版>` を出す。タグの付いたコミットなら `0.1.0`、先のコミットなら `0.1.0-3-g1a2b3c4`、未コミットの変更があれば末尾に `-dirty` が付く。
 - タグがない、`.git` がない、git コマンドがない場合は `unknown` になる（ビルドは成功する）。
-- 現場に出す端末は、タグの付いたクリーンな作業ツリーからビルドする（`-dirty` や `unknown` の版を出回らせない）。
+- 現場に出す端末は、タグの付いたクリーンな作業ツリーからビルドする（`-dirty` や `unknown` の版を出回らせない）。これは `coreink-release` 環境が強制する（下記）。
 - 版は webhook の JSON には載せない（スキーマが `additionalProperties: false` のため。載せるなら受け側の更新が先）。
+
+### 端末への書き込み
+
+書き込みには、端末とパソコンを USB ケーブルでつなぐ。`include/secrets.h` が必要（git 管理外）。`secrets.h` や `.pio/` は追跡されていないので、版の `-dirty` の原因にならない。
+
+実運用（冷蔵庫に置く端末）は `coreink-release` 環境で書き込む。版が `MAJOR.MINOR.PATCH`（`v` なし、例: `0.2.0`）でなければビルドが失敗し、書き込みには進まない。
+
+```bash
+git tag -a 0.2.0 -m "..."      # 先にタグを打つ
+git checkout 0.2.0              # そのタグをチェックアウト（作業ツリーはクリーンに）
+pio run -e coreink-release -t upload
+# 起動ログに [boot] version=0.2.0 と出ることを確認する
+```
+
+- 順序は「タグ → ビルド → 書き込み」。先にビルドすると `0.1.0-3-g…` の版になって失敗する。
+- `-rc1` などの接尾辞付きのタグも受け付けない（実運用には確定した版だけを出す）。
+
+調査・デバッグは `coreink` 環境（従来どおり）。版の制約はなく、`-dirty` でも書き込める。起動ログの版を見れば、再現できない版が入っていると後から分かる。
+
+```bash
+pio run -e coreink -t upload
+pio device monitor
+```
+
+配布用のバイナリは作らない。ファームウェアには `secrets.h` の中身（webhook の URL と API キー）が埋め込まれ、リポジトリは公開なので、GitHub Release に添付すると秘密が公開されてしまう。CI は `secrets.h` を持たないので、実機で動く本物のバイナリも作れない。書き込みは、手元の `secrets.h` を持つパソコンから行う。
 
 ## 届いてから確認・決めること
 
