@@ -78,6 +78,10 @@ bool WifiSession::connect(uint32_t timeout_ms) {
     }
 
     Serial.println("[wifi] connecting...");
+    // Keep the credentials in RAM only. By default the Arduino core stores the
+    // Wi-Fi config in NVS on every begin(). This must come before the first
+    // WiFi.mode(), which initializes the driver.
+    WiFi.persistent(false);
     WiFi.mode(WIFI_STA);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
