@@ -83,8 +83,57 @@ FlushResult flush_queue(
 // fw_version is added when it is non-empty printable ASCII without spaces,
 // quotes or backslashes (e.g. "0.3.0", "unknown", "0.2.1-3-g1a2b3c4-dirty");
 // otherwise it is left out and the record is still sent.
+// diag (spec: feeding-send) is added under the same rules, and only when it is
+// at most kDiagMaxLength characters; otherwise it is left out too.
 bool build_event_json(const SendEvent& event, const char* device, std::string& out,
-                      const char* fw_version = nullptr);
+                      const char* fw_version = nullptr, const char* diag = nullptr);
+
+// --- Diagnostics (spec: feeding-send, "診断情報") ---
+
+// The webhook schema allows 1-128 characters; a longer value would be a 400.
+constexpr size_t kDiagMaxLength = 128;
+
+// A failed attempt to send, kept in NVS until it can be reported.
+struct SendFailure {
+    bool present = false;
+    bool wifi = false;  // Wi-Fi did not connect; `code` is not used
+    int code = 0;       // HTTP status, or a negative HTTP client error
+    uint32_t ms = 0;    // how long the attempt took
+};
+
+struct DiagInfo {
+    int queue_depth = -1;      // unsent feedings before the send; < 0 when unknown
+    int64_t wifi_ms = -1;      // Wi-Fi connect time; < 0 when unknown
+    SendFailure last_failure;  // the earlier failure, if any
+};
+
+// "q=2;wifi=3400;err=-11/5003". Unknown parts are left out. Returns "" when
+// nothing is known or the text would exceed kDiagMaxLength.
+std::string format_diag(const DiagInfo& info);
+
+// "-11/5003", or "W/10000" for a Wi-Fi failure. "" when not present.
+std::string format_failure(const SendFailure& failure);
+
+// Reads what format_failure wrote. Returns false (and an absent `out`) when
+// the text is empty or malformed.
+bool parse_failure(const char* text, SendFailure& out);
+
+struct SessionResult {
+    FlushResult flush;
+    SendFailure failure;         // the last failed attempt of this session, if any
+    bool diag_delivered = false; // the first event, which carried diag, got a 200
+};
+
+// Like flush_queue, but `diag` (when not empty) goes with the first attempted
+// event only. `send` receives it as a C string, or nullptr for the others.
+// A failure is an answer other than 200 or 400, or no answer.
+SessionResult flush_queue_with_diag(
+    SendQueue& queue,
+    size_t max_items,
+    uint32_t total_timeout_ms,
+    const std::string& diag,
+    const std::function<int(const SendEvent&, const char* diag, uint32_t remaining_ms)>& send,
+    const std::function<uint32_t()>& now_ms);
 
 // Sending is only attempted for a recorded feeding.
 bool should_send(BootAction action);

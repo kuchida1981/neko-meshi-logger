@@ -22,15 +22,17 @@ constexpr const char* kSendDeviceName = config::kDeviceName;
 #endif
 
 // Sends the queue oldest first (spec: feeding-send). Wi-Fi must be connected.
-feeding::FlushResult send_queued(feeding::SendQueue& queue) {
+// `diag` goes with the first record only (spec: feeding-send, "診断情報").
+feeding::SessionResult send_queued(feeding::SendQueue& queue, const std::string& diag) {
     WebhookClient client;
-    const auto result = feeding::flush_queue(
+    const auto session = feeding::flush_queue_with_diag(
         queue,
         config::kSendMaxItemsPerBoot,
         config::kSendTotalTimeoutMs,
-        [&client](const feeding::SendEvent& event, uint32_t remaining_ms) {
+        diag,
+        [&client](const feeding::SendEvent& event, const char* event_diag, uint32_t remaining_ms) {
             std::string body;
-            if (!feeding::build_event_json(event, kSendDeviceName, body, FW_VERSION)) {
+            if (!feeding::build_event_json(event, kSendDeviceName, body, FW_VERSION, event_diag)) {
                 Serial.println("[send] invalid device name; nothing sent");
                 return -1;
             }
@@ -48,10 +50,11 @@ feeding::FlushResult send_queued(feeding::SendQueue& queue) {
         },
         []() { return static_cast<uint32_t>(millis()); });
     client.stop();
+    const auto& result = session.flush;
     Serial.printf("[send] sent=%u dropped=%u remaining=%u stopped_early=%d\n",
                   static_cast<unsigned>(result.sent), static_cast<unsigned>(result.dropped),
                   static_cast<unsigned>(queue.size()), result.stopped_early ? 1 : 0);
-    return result;
+    return session;
 }
 
 }  // namespace
@@ -150,8 +153,24 @@ void setup() {
 
     if (will_send) {
         if (wifi.connect(config::kWifiConnectTimeoutMs)) {
-            send_queued(queue);
+            // The failure of an earlier send goes out with this one (diag "err").
+            const feeding::SendFailure earlier_failure = load_last_failure();
+            feeding::DiagInfo info;
+            info.queue_depth = static_cast<int>(queue.size());
+            info.wifi_ms = wifi.connect_ms();
+            info.last_failure = earlier_failure;
+            const std::string diag = feeding::format_diag(info);
+            Serial.printf("[diag] %s\n", diag.c_str());
+
+            const feeding::SessionResult session = send_queued(queue, diag);
             save_send_queue(queue);
+
+            // NVS is written only after a failure, or to drop a failure that arrived.
+            if (session.failure.present) {
+                save_last_failure(session.failure);
+            } else if (session.diag_delivered && earlier_failure.present) {
+                clear_last_failure();
+            }
 
             // Time sync rides on the same connection (spec: device-clock,
             // "送信でつないだときも時刻を合わせる"). It runs on every send session,
@@ -164,6 +183,12 @@ void setup() {
                     save_last_ntp_epoch(epoch);
                 }
             }
+        } else {
+            feeding::SendFailure failure;
+            failure.present = true;
+            failure.wifi = true;
+            failure.ms = wifi.connect_ms();
+            save_last_failure(failure);
         }
 
         const bool unsent_remaining = !queue.empty();

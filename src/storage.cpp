@@ -87,3 +87,34 @@ void save_send_queue(const feeding::SendQueue& queue) {
         Serial.println("[nvs] failed to open namespace for writing (send queue)");
     }
 }
+
+feeding::SendFailure load_last_failure() {
+    feeding::SendFailure failure;
+    Preferences prefs;
+    if (prefs.begin(config::kNvsNamespace, true)) {
+        const String text = prefs.getString(config::kNvsKeyLastErr, "");
+        prefs.end();
+        feeding::parse_failure(text.c_str(), failure);
+    }
+    return failure;
+}
+
+void save_last_failure(const feeding::SendFailure& failure) {
+    const std::string text = feeding::format_failure(failure);
+    if (text.empty()) {
+        return;
+    }
+    Preferences prefs;
+    if (prefs.begin(config::kNvsNamespace, false)) {
+        prefs.putString(config::kNvsKeyLastErr, text.c_str());
+        prefs.end();
+    }
+}
+
+void clear_last_failure() {
+    Preferences prefs;
+    if (prefs.begin(config::kNvsNamespace, false)) {
+        prefs.remove(config::kNvsKeyLastErr);
+        prefs.end();
+    }
+}

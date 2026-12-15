@@ -1,6 +1,8 @@
 #include "send_logic.h"
 
+#include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 namespace feeding {
@@ -122,8 +124,8 @@ FlushResult flush_queue(
 
 namespace {
 
-bool is_sendable_fw_version(const char* version) {
-    if (version == nullptr || version[0] == '\0') {
+bool is_sendable_text(const char* version, size_t max_length) {
+    if (version == nullptr || version[0] == '\0' || std::strlen(version) > max_length) {
         return false;
     }
     for (const char* p = version; *p != '\0'; ++p) {
@@ -138,7 +140,7 @@ bool is_sendable_fw_version(const char* version) {
 }  // namespace
 
 bool build_event_json(const SendEvent& event, const char* device, std::string& out,
-                      const char* fw_version) {
+                      const char* fw_version, const char* diag) {
     out.clear();
     if (device == nullptr) {
         return false;
@@ -161,9 +163,14 @@ bool build_event_json(const SendEvent& event, const char* device, std::string& o
         std::snprintf(buf, sizeof(buf), ",\"battery_v\":%d.%02d", centivolts / 100, centivolts % 100);
         json += buf;
     }
-    if (is_sendable_fw_version(fw_version)) {
+    if (is_sendable_text(fw_version, SIZE_MAX)) {
         json += ",\"fw_version\":\"";
         json += fw_version;
+        json += "\"";
+    }
+    if (is_sendable_text(diag, kDiagMaxLength)) {
+        json += ",\"diag\":\"";
+        json += diag;
         json += "\"";
     }
     json += "}";
@@ -181,6 +188,108 @@ bool should_redraw_after_send(bool mark_shown, bool unsent_remaining) {
 
 BuzzerSound sound_after_send(bool unsent_remaining) {
     return unsent_remaining ? BuzzerSound::kRecordedUnsent : BuzzerSound::kRecorded;
+}
+
+
+std::string format_failure(const SendFailure& failure) {
+    if (!failure.present) {
+        return "";
+    }
+    char buf[32];
+    if (failure.wifi) {
+        std::snprintf(buf, sizeof(buf), "W/%lu", static_cast<unsigned long>(failure.ms));
+    } else {
+        std::snprintf(buf, sizeof(buf), "%d/%lu", failure.code, static_cast<unsigned long>(failure.ms));
+    }
+    return buf;
+}
+
+bool parse_failure(const char* text, SendFailure& out) {
+    out = SendFailure{};
+    if (text == nullptr || text[0] == '\0') {
+        return false;
+    }
+    SendFailure parsed;
+    const char* p = text;
+    char* end = nullptr;
+    if (*p == 'W') {
+        parsed.wifi = true;
+        ++p;
+    } else {
+        const long code = std::strtol(p, &end, 10);
+        if (end == p || code < -100000 || code > 100000) {
+            return false;
+        }
+        parsed.code = static_cast<int>(code);
+        p = end;
+    }
+    if (*p != '/') {
+        return false;
+    }
+    ++p;
+    if (*p < '0' || *p > '9') {
+        return false;
+    }
+    const unsigned long ms = std::strtoul(p, &end, 10);
+    if (*end != '\0' || ms > 0xFFFFFFFFUL) {
+        return false;
+    }
+    parsed.ms = static_cast<uint32_t>(ms);
+    parsed.present = true;
+    out = parsed;
+    return true;
+}
+
+std::string format_diag(const DiagInfo& info) {
+    std::string out;
+    const auto add = [&out](const std::string& part) {
+        if (!out.empty()) {
+            out += ";";
+        }
+        out += part;
+    };
+    if (info.queue_depth >= 0) {
+        add("q=" + std::to_string(info.queue_depth));
+    }
+    if (info.wifi_ms >= 0) {
+        add("wifi=" + std::to_string(static_cast<long long>(info.wifi_ms)));
+    }
+    if (info.last_failure.present) {
+        add("err=" + format_failure(info.last_failure));
+    }
+    return out.size() > kDiagMaxLength ? std::string() : out;
+}
+
+SessionResult flush_queue_with_diag(
+    SendQueue& queue,
+    size_t max_items,
+    uint32_t total_timeout_ms,
+    const std::string& diag,
+    const std::function<int(const SendEvent&, const char* diag, uint32_t remaining_ms)>& send,
+    const std::function<uint32_t()>& now_ms) {
+    SessionResult session;
+    bool first = true;
+    session.flush = flush_queue(
+        queue, max_items, total_timeout_ms,
+        [&](const SendEvent& event, uint32_t remaining_ms) {
+            const bool carries_diag = first && !diag.empty();
+            const uint32_t t0 = now_ms();
+            const int status = send(event, carries_diag ? diag.c_str() : nullptr, remaining_ms);
+            const uint32_t took = now_ms() - t0;
+            if (carries_diag && status == 200) {
+                session.diag_delivered = true;
+            }
+            first = false;
+            if (classify_response(status) == SendOutcome::kKeepAndStop) {
+                session.failure.present = true;
+                session.failure.wifi = false;
+                session.failure.code = status;
+                session.failure.ms = took;
+            }
+            return status;
+        },
+        now_ms);
+    return session;
 }
 
 }  // namespace feeding

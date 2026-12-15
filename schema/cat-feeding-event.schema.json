@@ -6,7 +6,8 @@
     "fed_at": { "type": "string", "format": "date-time" },
     "device": { "type": "string", "minLength": 1, "maxLength": 32 },
     "battery_v": { "type": "number", "minimum": 2.5, "maximum": 4.5 },
-    "fw_version": { "type": "string", "minLength": 1 }
+    "fw_version": { "type": "string", "minLength": 1 },
+    "diag": { "type": "string", "minLength": 1, "maxLength": 128 }
   },
   "additionalProperties": false
 }
