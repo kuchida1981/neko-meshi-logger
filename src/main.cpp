@@ -30,7 +30,7 @@ feeding::FlushResult send_queued(feeding::SendQueue& queue) {
         config::kSendTotalTimeoutMs,
         [&client](const feeding::SendEvent& event, uint32_t remaining_ms) {
             std::string body;
-            if (!feeding::build_event_json(event, kSendDeviceName, body)) {
+            if (!feeding::build_event_json(event, kSendDeviceName, body, FW_VERSION)) {
                 Serial.println("[send] invalid device name; nothing sent");
                 return -1;
             }
@@ -90,7 +90,8 @@ void setup() {
     WifiSession wifi;
 
     // A clock that cannot be trusted must be fixed before anything is recorded.
-    // The periodic refresh (kOptionalRefresh) waits for the sending session below.
+    // kOptionalRefresh (periodic resync) is currently unused; the clock is
+    // resynced during the sending session below.
     bool ntp_succeeded = false;
     int64_t ntp_epoch = 0;
     if (ntp_req == feeding::NtpRequirement::kRequired) {
@@ -123,7 +124,8 @@ void setup() {
         save_feeding_epochs(decision.new_last_epoch, decision.new_prev_epoch);
         // Queue the feeding before sending, so it survives a power loss mid-send.
         const size_t dropped = feeding::enqueue(
-            queue, feeding::SendEvent{decision.new_last_epoch, batt_mv});
+            queue, feeding::SendEvent{decision.new_last_epoch, batt_mv},
+            config::kSendQueueCapacity);
         if (dropped > 0) {
             Serial.printf("[queue] full: dropped %u oldest\n", static_cast<unsigned>(dropped));
         }

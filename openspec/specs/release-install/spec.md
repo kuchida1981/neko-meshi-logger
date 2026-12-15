@@ -37,6 +37,19 @@
 - **WHEN** 実運用向けにビルドする
 - **THEN** メッセージに、`0.2.0-dirty` という版と、受け付けるのは `MAJOR.MINOR.PATCH` の形だけであることが含まれる
 
+### Requirement: 実運用向けビルドは本物の secrets.h を必要とする
+実運用向けのビルドは、`include/secrets.h` が存在し、`WEBHOOK_URL` が `https://` で始まりプレースホルダー (`example.com` 系) でないときだけ成功しなければならない (SHALL)。ダミーの認証情報入りのファームウェアを実運用に回さないため。
+
+#### Scenario: secrets.h がない
+- **GIVEN** 版は `0.2.0` だが、`include/secrets.h` が存在しない
+- **WHEN** 実運用向けにビルドする
+- **THEN** ビルドは失敗し、`include/secrets.h` が必要であることがメッセージに含まれる
+
+#### Scenario: プレースホルダーのままの URL
+- **GIVEN** `include/secrets.h` の `WEBHOOK_URL` が `https://n8n.example.com/...` のままである
+- **WHEN** 実運用向けにビルドする
+- **THEN** ビルドは失敗する
+
 ### Requirement: 失敗したビルドは書き込まれない
 実運用向けのビルドが版のために失敗したとき、端末への書き込みは行われてはならない (SHALL NOT)。
 
@@ -46,7 +59,7 @@
 - **THEN** ビルドが失敗し、端末への書き込みは始まらない
 
 ### Requirement: 調査・デバッグ向けビルドは版を問わない
-調査・デバッグ向けのビルドは、版がどのような値でも (`-dirty` や `unknown` を含めて) 成功しなければならない (SHALL)。
+調査・デバッグ向けのビルドは、版がどのような値でも (`-dirty` や `unknown` を含めて)、また `include/secrets.h` がなくても (`secrets.example.h` にフォールバックして) 成功しなければならない (SHALL)。
 
 #### Scenario: 未コミットの変更を試す
 - **GIVEN** 追跡中のファイルに未コミットの変更がある
