@@ -11,7 +11,7 @@ void play_buzzer(feeding::BuzzerSound sound) {
             break;
         case feeding::BuzzerSound::kRecordedUnsent:
             // Three short beeps, same pitch as a recorded beep, so it differs
-            // from the single beep and from the long low ignored tone.
+            // from the single beep and from the falling ignored tone.
             for (int i = 0; i < config::kBeepUnsentCount; ++i) {
                 M5.Speaker.tone(config::kBeepRecordedHz, config::kBeepRecordedMs);
                 while (M5.Speaker.isPlaying()) {
@@ -23,8 +23,13 @@ void play_buzzer(feeding::BuzzerSound sound) {
             }
             return;
         case feeding::BuzzerSound::kIgnored:
-            M5.Speaker.tone(config::kBeepIgnoredHz, config::kBeepIgnoredMs);
-            break;
+            for (int i = 0; i < config::kBeepIgnoredStepCount; ++i) {
+                M5.Speaker.tone(config::kBeepIgnoredSteps[i].hz, config::kBeepIgnoredSteps[i].ms);
+                while (M5.Speaker.isPlaying()) {
+                    delay(10);
+                }
+            }
+            return;
         case feeding::BuzzerSound::kNone:
             return;
     }

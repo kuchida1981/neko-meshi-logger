@@ -14,7 +14,8 @@ WebhookClient::WebhookClient() {
 }
 
 int WebhookClient::post(const char* json_body, uint32_t timeout_ms) {
-    client_.setTimeout(timeout_ms / 1000 > 0 ? timeout_ms / 1000 : 1);
+    // Bound the TLS handshake (default 120 s); the argument is in seconds.
+    client_.setHandshakeTimeout((timeout_ms + 999) / 1000 > 0 ? (timeout_ms + 999) / 1000 : 1);
     http_.setConnectTimeout(timeout_ms);
     http_.setTimeout(timeout_ms);
     if (!http_.begin(client_, WEBHOOK_URL)) {
@@ -24,6 +25,18 @@ int WebhookClient::post(const char* json_body, uint32_t timeout_ms) {
     http_.addHeader("x-api-key", WEBHOOK_API_KEY);
 
     const int status = http_.POST(String(json_body));
+    if (status > 0) {
+        // Consume the response body so the reused connection starts the next
+        // response cleanly. An unknown (chunked) or oversized body is not
+        // drained; the connection is closed instead of reused.
+        constexpr int kMaxDrainBytes = 2048;
+        const int size = http_.getSize();
+        if (size > kMaxDrainBytes || size < 0) {
+            client_.stop();
+        } else if (size > 0) {
+            http_.getString();  // reads Content-Length bytes, bounded by the timeout
+        }
+    }
     http_.end();  // with setReuse(true) the TCP/TLS connection stays open
     return status;
 }

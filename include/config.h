@@ -7,6 +7,8 @@ namespace config {
 // Minimum interval between feedings; presses closer than this are treated as accidental.
 constexpr int64_t kFeedingIgnoreWindowSec = 5 * 60;
 
+// Currently unused: the clock is resynced on every send session instead of
+// every N days. Kept as a placeholder for a future periodic refresh.
 // Days between periodic NTP resyncs when the RTC is otherwise trusted.
 constexpr int64_t kNtpResyncDays = 14;
 constexpr int64_t kNtpResyncIntervalSec = kNtpResyncDays * 24 * 60 * 60;
@@ -19,15 +21,21 @@ constexpr uint32_t kWifiConnectTimeoutMs = 10000;
 // Timeout (ms) for the NTP query once Wi-Fi is connected.
 constexpr uint32_t kNtpSyncTimeoutMs = 5000;
 
-// Buzzer tones. A short high beep for a recorded feeding, a long low one for
-// an ignored repress. To be tuned on the device.
+// Buzzer tones. A short high beep for a recorded feeding, a falling tone for
+// an ignored repress (told apart by its shape, not by pitch alone; chosen by
+// listening on the device, see #11).
 constexpr float kBeepRecordedHz = 2000.0f;
 constexpr uint32_t kBeepRecordedMs = 150;
 // Unsent feedings remain: three short beeps with a gap between them.
 constexpr int kBeepUnsentCount = 3;
 constexpr uint32_t kBeepUnsentGapMs = 120;
-constexpr float kBeepIgnoredHz = 500.0f;
-constexpr uint32_t kBeepIgnoredMs = 800;
+// Ignored repress: three steps falling from 2000Hz to 1000Hz, no gap between them.
+struct BeepStep {
+    float hz;
+    uint32_t ms;
+};
+constexpr BeepStep kBeepIgnoredSteps[] = {{2000.0f, 250}, {1500.0f, 250}, {1000.0f, 350}};
+constexpr int kBeepIgnoredStepCount = sizeof(kBeepIgnoredSteps) / sizeof(kBeepIgnoredSteps[0]);
 
 // Sending to the n8n webhook (feeding-send).
 // Device name sent as "device" (1-32 chars, plain ASCII, no quotes or backslashes).
