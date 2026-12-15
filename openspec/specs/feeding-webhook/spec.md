@@ -53,11 +53,11 @@ Webhook は、認証とスキーマ検証を通したデータを、Google Sprea
 - **THEN** 追記の完了を待たずに、200 が返る
 
 ### Requirement: 省略された項目を補う
-Webhook は、`fed_at` がないときは受信時刻を、`device` と `fw_version` がないときは `unknown` を使わなければならない (SHALL)。`battery_v` と `diag` がないときは空欄にする。
+Webhook は、`fed_at` がないときは受信時刻を、`device` と `fw_version` がないときは `unknown` を使わなければならない (SHALL)。`battery_v` がないときは、シートの列に `0`（電圧不明。電池の範囲 2.5〜4.5V の外なので、実測値と区別できる）が入る。`diag` がないときは空欄にする。
 
 #### Scenario: 空のオブジェクト
 - **WHEN** `{}` を送る
-- **THEN** `fed_at` が受信時刻、`device` と `fw_version` が `unknown`、`battery_v` と `diag` が空欄の行が追記される
+- **THEN** `fed_at` が受信時刻、`device` と `fw_version` が `unknown`、`battery_v` が `0`、`diag` が空欄の行が追記される
 
 #### Scenario: 版を送らない古い端末
 - **WHEN** `fw_version` を含まない記録を送る
