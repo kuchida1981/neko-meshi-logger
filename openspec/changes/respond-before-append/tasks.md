@@ -5,8 +5,9 @@
 - [ ] 1.1 変更前のワークフローの内容を控える（戻せるように、バージョンを確認しておく）
 - [ ] 1.2 `Is Payload Valid`（true）→ `Respond OK` → `Append Feeding Row` の順につなぎ直す。400 の経路は変えない
 - [ ] 1.3 `Append Feeding Row` に `onError: continueErrorOutput` を設定し、エラー出力に、記録の内容（`fed_at`、`device`、`battery_v`、`fw_version`）を含む Discord の失敗通知を足す。ホスト名や ID を、このリポジトリに書かない
-- [ ] 1.4 `Notify Fed` と `Is Battery Low` が、追記が成功したときだけ動くことを確認する
-- [ ] 1.5 検証して公開する
+- [ ] 1.4 Google Sheets と Discord のノードに `retryOnFail`（3 回、間隔 3 秒）を設定する
+- [ ] 1.5 `Notify Fed` と `Is Battery Low` が、追記が成功したときだけ動くことを確認する
+- [ ] 1.6 検証して公開する
 
 ## 2. 動作の確認
 
