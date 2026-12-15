@@ -2,16 +2,22 @@
 
 #include <cstdint>
 
+#include "feeding_logic.h"
+#include "send_logic.h"
+
 namespace config {
 
-// Minimum interval between feedings; presses closer than this are treated as accidental.
-constexpr int64_t kFeedingIgnoreWindowSec = 5 * 60;
+// The values shared with lib/feeding_logic are defined once, there, as the
+// defaults of the pure logic; this file only names them for the firmware.
 
-// Currently unused: the clock is resynced on every send session instead of
-// every N days. Kept as a placeholder for a future periodic refresh.
-// Days between periodic NTP resyncs when the RTC is otherwise trusted.
-constexpr int64_t kNtpResyncDays = 14;
-constexpr int64_t kNtpResyncIntervalSec = kNtpResyncDays * 24 * 60 * 60;
+// Minimum interval between feedings; presses closer than this are treated as accidental.
+constexpr int64_t kFeedingIgnoreWindowSec = feeding::kDefaultIgnoreWindowSec;
+
+// Interval for a periodic NTP resync when the RTC is otherwise trusted.
+// Currently unused in effect: the clock is resynced on every send session
+// instead (NtpRequirement::kOptionalRefresh is not acted on). Kept as a
+// placeholder for a future periodic refresh.
+constexpr int64_t kNtpResyncIntervalSec = feeding::kDefaultNtpResyncIntervalSec;
 
 // Battery voltage threshold (V) below which "充電して" is shown.
 constexpr float kBatteryLowThresholdV = 3.5f;
@@ -41,11 +47,11 @@ constexpr int kBeepIgnoredStepCount = sizeof(kBeepIgnoredSteps) / sizeof(kBeepIg
 // Device name sent as "device" (1-32 chars, plain ASCII, no quotes or backslashes).
 constexpr const char* kDeviceName = "logger 1";
 // Unsent feedings kept on the device; the oldest are dropped beyond this.
-constexpr int kSendQueueCapacity = 64;
+constexpr int kSendQueueCapacity = static_cast<int>(feeding::kDefaultQueueCapacity);
 // At most this many queued feedings are sent per boot, oldest first.
-constexpr int kSendMaxItemsPerBoot = 8;
+constexpr int kSendMaxItemsPerBoot = static_cast<int>(feeding::kDefaultMaxItemsPerBoot);
 // Total time budget (ms) for all POSTs in one boot.
-constexpr uint32_t kSendTotalTimeoutMs = 15000;
+constexpr uint32_t kSendTotalTimeoutMs = feeding::kDefaultTotalTimeoutMs;
 // Time limit (ms) for a single POST.
 constexpr uint32_t kSendRequestTimeoutMs = 5000;
 
