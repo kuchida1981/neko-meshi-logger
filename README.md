@@ -1,6 +1,18 @@
-# neko-meshi-logger
+<div align="center">
 
-冷蔵庫に貼った M5Stack CoreInk で、猫にごはんをあげた時刻を残す小さな端末。
+<img src="docs/assets/logo.jpg" alt="neko-meshi-logger 猫メシロガー" width="720">
+
+**冷蔵庫に貼った M5Stack CoreInk で、猫にごはんをあげた時刻を残す小さな端末。**
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platform](https://img.shields.io/badge/platform-M5Stack%20CoreInk-orange)
+![Framework](https://img.shields.io/badge/PlatformIO-Arduino-f5822a)
+
+**日本語** | [English](README.en.md)
+
+</div>
+
+---
 
 ## 目的
 
