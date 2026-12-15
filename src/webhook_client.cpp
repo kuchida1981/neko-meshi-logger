@@ -1,5 +1,7 @@
 #include "webhook_client.h"
 
+#include <algorithm>
+
 #if __has_include("secrets.h")
 #include "secrets.h"
 #else
@@ -15,7 +17,7 @@ WebhookClient::WebhookClient() {
 
 int WebhookClient::post(const char* json_body, uint32_t timeout_ms) {
     // Bound the TLS handshake (default 120 s); the argument is in seconds.
-    client_.setHandshakeTimeout((timeout_ms + 999) / 1000 > 0 ? (timeout_ms + 999) / 1000 : 1);
+    client_.setHandshakeTimeout(std::max<uint32_t>(1, (timeout_ms + 999) / 1000));
     http_.setConnectTimeout(timeout_ms);
     http_.setTimeout(timeout_ms);
     if (!http_.begin(client_, WEBHOOK_URL)) {
