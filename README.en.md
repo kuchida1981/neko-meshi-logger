@@ -14,6 +14,20 @@
 
 ---
 
+<div align="center">
+<img src="docs/assets/device.jpg" alt="The CoreInk on the fridge, showing the time the cat was last fed" width="320">
+<br>
+<sub>The device, actually mounted on our fridge</sub>
+</div>
+
+## Features
+
+- 🐱 **Glanceable**: the screen shows the last feeding time and the one before it. No button press to check
+- 🔋 **Battery-friendly**: e-ink draws no power to hold the image. The device stays powered off and wakes on a long press of the side button
+- 🛡️ **No double records**: presses within 5 minutes are ignored, and wake-ups other than the button never record
+- 📡 **Nothing lost when offline**: records stay in flash and are sent together when Wi-Fi is available
+- 📒 **Reviewable later**: records go to a Google Spreadsheet via n8n
+
 ## Purpose
 
 Two people in our household feed the cat. The main goal is to stop one person from feeding the cat again, unaware that the other just did.
@@ -45,6 +59,11 @@ flowchart LR
     sheets["Google Spreadsheet"]
 
     coreink -- "HTTPS" --> n8n --> sheets
+
+    classDef device fill:#fff3e6,stroke:#f5822a,color:#222
+    classDef cloud fill:#e8f6fd,stroke:#2f9bd6,color:#222
+    class coreink device
+    class n8n,sheets cloud
 ```
 
 The flash on the device is the source of truth. n8n and the spreadsheet are just a log for looking back later.
@@ -53,11 +72,11 @@ The flash on the device is the source of truth. n8n and the spreadsheet are just
 
 | Phase | Description | Status |
 | --- | --- | --- |
-| 1. Standalone device | Press → record → show on screen → power off. Presses within 5 minutes are ignored. A buzzer confirms a record or an ignored press. Wake-ups other than the button never record. NTP syncs the clock only when it can't be trusted. A "please charge" message appears on low battery | Implemented and verified on hardware ([add-feeding-button-standalone](openspec/changes/archive/2026-12-13-add-feeding-button-standalone/)). Items to confirm in daily use, such as battery life, are tracked in [#5](https://github.com/kuchida1981/neko-meshi-logger/issues/5) |
-| 2. Sending | Sends over HTTPS to an n8n Webhook (press time, device name, battery voltage) and syncs the clock via NTP while connected. Unsent records are stored on the device and sent together next time; the screen shows "unsent". One beep means "sent", three beeps mean "unsent" | Implemented and verified on hardware ([add-feeding-send](openspec/changes/archive/2026-12-13-add-feeding-send/)). Items not yet verified on hardware: [#7](https://github.com/kuchida1981/neko-meshi-logger/issues/7) |
-| 2.5 Diagnostics and response | Attaches device state (unsent count, Wi-Fi connection time, last failure) as `diag` to the first record so it can be checked later in the sheet. n8n returns 200 right after validation and then appends, preventing duplicate records caused by slow responses | Running (0.4.0. [add-diag-telemetry](openspec/changes/archive/2026-12-15-add-diag-telemetry/), [respond-before-append](openspec/changes/archive/2026-12-15-respond-before-append/)) |
-| 3. n8n and storage | Authentication via a secret header, data validation, and recording to Google Spreadsheet ([feeding-webhook](openspec/specs/feeding-webhook/spec.md)) | Running |
-| Later | Undoing accidental presses, periodic wake-ups for battery monitoring, fetching the last time from storage (when there are two or more devices) | Undecided |
+| 1. Standalone device | Press → record → show on screen → power off. Presses within 5 minutes are ignored. A buzzer confirms a record or an ignored press. Wake-ups other than the button never record. NTP syncs the clock only when it can't be trusted. A "please charge" message appears on low battery | ✅ Implemented and verified on hardware ([add-feeding-button-standalone](openspec/changes/archive/2026-12-13-add-feeding-button-standalone/)). Items to confirm in daily use, such as battery life, are tracked in [#5](https://github.com/kuchida1981/neko-meshi-logger/issues/5) |
+| 2. Sending | Sends over HTTPS to an n8n Webhook (press time, device name, battery voltage) and syncs the clock via NTP while connected. Unsent records are stored on the device and sent together next time; the screen shows "unsent". One beep means "sent", three beeps mean "unsent" | ✅ Implemented and verified on hardware ([add-feeding-send](openspec/changes/archive/2026-12-13-add-feeding-send/)). Items not yet verified on hardware: [#7](https://github.com/kuchida1981/neko-meshi-logger/issues/7) |
+| 2.5 Diagnostics and response | Attaches device state (unsent count, Wi-Fi connection time, last failure) as `diag` to the first record so it can be checked later in the sheet. n8n returns 200 right after validation and then appends, preventing duplicate records caused by slow responses | ✅ Running (0.4.0. [add-diag-telemetry](openspec/changes/archive/2026-12-15-add-diag-telemetry/), [respond-before-append](openspec/changes/archive/2026-12-15-respond-before-append/)) |
+| 3. n8n and storage | Authentication via a secret header, data validation, and recording to Google Spreadsheet ([feeding-webhook](openspec/specs/feeding-webhook/spec.md)) | ✅ Running |
+| Later | Undoing accidental presses, periodic wake-ups for battery monitoring, fetching the last time from storage (when there are two or more devices) | 💭 Undecided |
 
 Detailed decisions and requirements for each phase are managed in `openspec/`.
 
