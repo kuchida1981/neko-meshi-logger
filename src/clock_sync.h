@@ -17,12 +17,16 @@ class WifiSession {
 public:
     bool connect(uint32_t timeout_ms);
     bool connected() const { return state_ == State::kConnected; }
+    // How long the one connection attempt took (also when it timed out);
+    // 0 until connect() has been called.
+    uint32_t connect_ms() const { return connect_ms_; }
     // Disconnects and turns Wi-Fi off. Safe to call when never connected.
     void close();
 
 private:
     enum class State { kNotTried, kConnected, kFailed, kClosed };
     State state_ = State::kNotTried;
+    uint32_t connect_ms_ = 0;
 };
 
 // Connects the session if it was not tried yet, waits for a real SNTP answer

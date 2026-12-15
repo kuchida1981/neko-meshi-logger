@@ -366,6 +366,166 @@ void test_json_leaves_out_an_unusable_fw_version() {
     }
 }
 
+
+// --- diagnostics (diag) ---
+
+void test_format_diag_all_parts() {
+    feeding::DiagInfo info;
+    info.queue_depth = 2;
+    info.wifi_ms = 3400;
+    info.last_failure = feeding::SendFailure{true, false, -11, 5003};
+    TEST_ASSERT_EQUAL_STRING("q=2;wifi=3400;err=-11/5003", feeding::format_diag(info).c_str());
+}
+
+void test_format_diag_leaves_out_unknown_parts() {
+    feeding::DiagInfo info;
+    TEST_ASSERT_EQUAL_STRING("", feeding::format_diag(info).c_str());
+    info.queue_depth = 0;
+    TEST_ASSERT_EQUAL_STRING("q=0", feeding::format_diag(info).c_str());
+    info.queue_depth = -1;
+    info.wifi_ms = 120;
+    TEST_ASSERT_EQUAL_STRING("wifi=120", feeding::format_diag(info).c_str());
+    info.wifi_ms = -1;
+    info.last_failure = feeding::SendFailure{true, true, 0, 10000};
+    TEST_ASSERT_EQUAL_STRING("err=W/10000", feeding::format_diag(info).c_str());
+}
+
+void test_format_diag_stays_within_the_schema_limit() {
+    feeding::DiagInfo info;
+    info.queue_depth = 64;
+    info.wifi_ms = 4294967295LL;
+    info.last_failure = feeding::SendFailure{true, false, -100000, 4294967295u};
+    const std::string diag = feeding::format_diag(info);
+    TEST_ASSERT_TRUE(diag.size() > 0);
+    TEST_ASSERT_TRUE(diag.size() <= feeding::kDiagMaxLength);
+}
+
+void test_failure_text_roundtrip() {
+    const feeding::SendFailure cases[] = {
+        {true, false, -11, 5003}, {true, false, 503, 120}, {true, false, 403, 0}, {true, true, 0, 10000}};
+    for (const auto& f : cases) {
+        feeding::SendFailure back;
+        TEST_ASSERT_TRUE(feeding::parse_failure(feeding::format_failure(f).c_str(), back));
+        TEST_ASSERT_TRUE(back.present);
+        TEST_ASSERT_EQUAL(f.wifi, back.wifi);
+        if (!f.wifi) TEST_ASSERT_EQUAL_INT(f.code, back.code);
+        TEST_ASSERT_EQUAL_UINT32(f.ms, back.ms);
+    }
+    TEST_ASSERT_EQUAL_STRING("", feeding::format_failure(feeding::SendFailure{}).c_str());
+}
+
+void test_parse_failure_rejects_malformed_text() {
+    const char* bad[] = {nullptr, "", "x", "W", "W/", "-11", "-11/", "/5", "-11/5x", "1/-5", "W/99999999999", "12/ 5"};
+    for (const char* t : bad) {
+        feeding::SendFailure out;
+        out.present = true;
+        TEST_ASSERT_FALSE(feeding::parse_failure(t, out));
+        TEST_ASSERT_FALSE(out.present);
+    }
+}
+
+void test_json_diag() {
+    std::string json;
+    const SendEvent e{jst_epoch(0, 13, 43, 12), 3925};
+    TEST_ASSERT_TRUE(feeding::build_event_json(e, "logger 1", json, "0.4.0", "q=2;wifi=3400;err=-11/5003"));
+    TEST_ASSERT_EQUAL_STRING(
+        "{\"fed_at\":\"2026-12-08T13:43:12+09:00\",\"device\":\"logger 1\",\"battery_v\":3.93,"
+        "\"fw_version\":\"0.4.0\",\"diag\":\"q=2;wifi=3400;err=-11/5003\"}",
+        json.c_str());
+    // diag is left out, and the record is still sent, when it cannot be used.
+    const std::string too_long(feeding::kDiagMaxLength + 1, 'a');
+    const char* bad[] = {nullptr, "", "a b", "a\"b", "a\\b", "a\nb", too_long.c_str()};
+    for (const char* d : bad) {
+        TEST_ASSERT_TRUE(feeding::build_event_json(e, "d", json, "0.4.0", d));
+        TEST_ASSERT_EQUAL_size_t(std::string::npos, json.find("diag"));
+        TEST_ASSERT_EQUAL_CHAR('}', json.back());
+    }
+    const std::string at_limit(feeding::kDiagMaxLength, 'a');
+    TEST_ASSERT_TRUE(feeding::build_event_json(e, "d", json, "0.4.0", at_limit.c_str()));
+    TEST_ASSERT_NOT_EQUAL(std::string::npos, json.find("\"diag\":\"" + at_limit + "\""));
+}
+
+void test_diag_goes_with_the_first_record_only() {
+    SendQueue q = make_queue(3);
+    FakeClock clock;
+    std::vector<std::string> seen;
+    const auto session = feeding::flush_queue_with_diag(
+        q, 8, 15000, "q=3;wifi=900",
+        [&](const SendEvent&, const char* diag, uint32_t) {
+            seen.push_back(diag == nullptr ? "(none)" : diag);
+            return 200;
+        },
+        [&]() { return clock.now; });
+    TEST_ASSERT_EQUAL_UINT(3, seen.size());
+    TEST_ASSERT_EQUAL_STRING("q=3;wifi=900", seen[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("(none)", seen[1].c_str());
+    TEST_ASSERT_EQUAL_STRING("(none)", seen[2].c_str());
+    TEST_ASSERT_TRUE(session.diag_delivered);
+    TEST_ASSERT_FALSE(session.failure.present);
+    TEST_ASSERT_TRUE(q.empty());
+}
+
+void test_no_diag_means_none_is_sent() {
+    SendQueue q = make_queue(2);
+    FakeClock clock;
+    int with_diag = 0;
+    const auto session = feeding::flush_queue_with_diag(
+        q, 8, 15000, "",
+        [&](const SendEvent&, const char* diag, uint32_t) {
+            if (diag != nullptr) ++with_diag;
+            return 200;
+        },
+        [&]() { return clock.now; });
+    TEST_ASSERT_EQUAL_INT(0, with_diag);
+    TEST_ASSERT_FALSE(session.diag_delivered);
+}
+
+void test_failure_is_recorded_with_code_and_duration() {
+    SendQueue q = make_queue(2);
+    FakeClock clock;
+    const auto session = feeding::flush_queue_with_diag(
+        q, 8, 15000, "q=2",
+        [&](const SendEvent&, const char*, uint32_t) {
+            clock.now += 5003;
+            return -11;
+        },
+        [&]() { return clock.now; });
+    TEST_ASSERT_TRUE(session.failure.present);
+    TEST_ASSERT_FALSE(session.failure.wifi);
+    TEST_ASSERT_EQUAL_INT(-11, session.failure.code);
+    TEST_ASSERT_EQUAL_UINT32(5003, session.failure.ms);
+    TEST_ASSERT_FALSE(session.diag_delivered);
+    TEST_ASSERT_EQUAL_UINT(2, q.size());
+}
+
+void test_400_is_not_a_failure_and_does_not_deliver_diag() {
+    SendQueue q = make_queue(1);
+    FakeClock clock;
+    const auto session = feeding::flush_queue_with_diag(
+        q, 8, 15000, "q=1",
+        [&](const SendEvent&, const char*, uint32_t) { return 400; },
+        [&]() { return clock.now; });
+    TEST_ASSERT_FALSE(session.failure.present);
+    TEST_ASSERT_FALSE(session.diag_delivered);
+    TEST_ASSERT_EQUAL_UINT(1, session.flush.dropped);
+}
+
+void test_a_later_failure_still_counts_the_diag_as_delivered() {
+    // The first record (with diag) gets a 200, the second fails: the failure is
+    // reported for the next send, and the diag still counts as delivered.
+    SendQueue q = make_queue(2);
+    FakeClock clock;
+    int calls = 0;
+    const auto session = feeding::flush_queue_with_diag(
+        q, 8, 15000, "q=2",
+        [&](const SendEvent&, const char*, uint32_t) { return ++calls == 1 ? 200 : 503; },
+        [&]() { return clock.now; });
+    TEST_ASSERT_TRUE(session.diag_delivered);
+    TEST_ASSERT_TRUE(session.failure.present);
+    TEST_ASSERT_EQUAL_INT(503, session.failure.code);
+    TEST_ASSERT_EQUAL_UINT(1, q.size());
+}
+
 // --- 2.4 redraw, sound, marks ---
 
 void test_should_send_only_for_a_recorded_feeding() {
@@ -429,6 +589,17 @@ int main() {
     RUN_TEST(test_json_rejects_invalid_device_names);
     RUN_TEST(test_json_fw_version);
     RUN_TEST(test_json_leaves_out_an_unusable_fw_version);
+    RUN_TEST(test_format_diag_all_parts);
+    RUN_TEST(test_format_diag_leaves_out_unknown_parts);
+    RUN_TEST(test_format_diag_stays_within_the_schema_limit);
+    RUN_TEST(test_failure_text_roundtrip);
+    RUN_TEST(test_parse_failure_rejects_malformed_text);
+    RUN_TEST(test_json_diag);
+    RUN_TEST(test_diag_goes_with_the_first_record_only);
+    RUN_TEST(test_no_diag_means_none_is_sent);
+    RUN_TEST(test_failure_is_recorded_with_code_and_duration);
+    RUN_TEST(test_400_is_not_a_failure_and_does_not_deliver_diag);
+    RUN_TEST(test_a_later_failure_still_counts_the_diag_as_delivered);
     RUN_TEST(test_should_send_only_for_a_recorded_feeding);
     RUN_TEST(test_redraw_only_when_the_mark_changes);
     RUN_TEST(test_sound_after_send);

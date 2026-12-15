@@ -86,9 +86,10 @@ bool WifiSession::connect(uint32_t timeout_ms) {
         delay(100);
     }
 
+    connect_ms_ = millis() - start_ms;
     if (WiFi.status() == WL_CONNECTED) {
         state_ = State::kConnected;
-        Serial.printf("[wifi] connected (%lu ms)\n", static_cast<unsigned long>(millis() - start_ms));
+        Serial.printf("[wifi] connected (%lu ms)\n", static_cast<unsigned long>(connect_ms_));
     } else {
         state_ = State::kFailed;
         Serial.println("[wifi] connect timed out");

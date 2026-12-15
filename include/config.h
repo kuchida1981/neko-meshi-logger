@@ -59,5 +59,7 @@ constexpr const char* kNvsKeyLastEpoch = "last_epoch";
 constexpr const char* kNvsKeyPrevEpoch = "prev_epoch";
 constexpr const char* kNvsKeyLastNtpEpoch = "last_ntp_epoch";
 constexpr const char* kNvsKeySendQueue = "send_queue";
+// The last failed send ("-11/5003" or "W/10000"), reported in diag on the next send.
+constexpr const char* kNvsKeyLastErr = "last_err";
 
 }  // namespace config
