@@ -24,7 +24,7 @@ flowchart TD
 
   subgraph lib["lib/feeding_logic/（純粋ロジック。nativeでテスト）"]
     fl["feeding_logic<br/>起動時の判定、NTPが要るか<br/>表示の文字、JST変換"]
-    sl["send_logic<br/>未送信キュー、送信の結果の分類<br/>JSON作成"]
+    sl["send_logic<br/>未送信キュー、送信の結果の分類<br/>JSON作成、診断情報（diag）の組み立て"]
   end
 
   cfg["include/config.h<br/>しきい値、タイムアウト、音"]
@@ -58,9 +58,9 @@ flowchart TD
 | --- | --- |
 | `src/main.cpp` | 起動してから電源を切るまでの流れ。`loop()` は使わない（USB給電のときだけ待機する） |
 | `lib/feeding_logic` | 「前回から5分以内か」「NTPで合わせるか」「画面に何を出すか」など、状態から結果を決める関数 |
-| `lib/feeding_logic`（`send_logic`） | 未送信キューの追加・保存形式、送信結果の扱い、送信JSONの組み立て |
+| `lib/feeding_logic`（`send_logic`） | 未送信キューの追加・保存形式、送信結果の扱い、送信JSONの組み立て、診断情報（diag）の組み立てと、最初の1件への付与 |
 | `src/clock_sync` | 内蔵時計（RTC）の読み出し、Wi-Fi接続（起動ごとに1回だけ試す）、NTPで時計を合わせる |
-| `src/storage` | NVSに、最後の記録・その前の記録・最後にNTPで合わせた時刻・未送信キューを保存する |
+| `src/storage` | NVSに、最後の記録・その前の記録・最後にNTPで合わせた時刻・未送信キュー・前回の送信の失敗（`last_err`）を保存する |
 | `src/webhook_client` | 証明書を検証して `x-api-key` ヘッダー付きでPOSTする。接続は使い回す |
 
 ## 起動から電源オフまで
