@@ -6,7 +6,7 @@
 
 家では2人が猫にごはんをあげている。いちばんの目的は、片方があげた直後に、もう片方が気づかずにまたあげてしまうのを防ぐこと。
 
-- 使い方: 画面を見る → ごはんをあげる → すぐに側面の電源ボタンを押す
+- 使い方: 画面を見る → ごはんをあげる → すぐに側面の電源ボタンを2〜3秒長押しする（短く押しただけでは反応しない）
 - 確認するときは画面を見るだけ。確認のためにボタンは押さない
 - 誰があげたかは区別しない
 
@@ -41,6 +41,7 @@ flowchart LR
 | --- | --- | --- |
 | 1. 端末単体 | 押す → 記録 → 画面表示 → 電源オフ。5分以内の再押下は無視する。記録と二度押しはブザーで知らせる。ボタン以外の起動では記録しない。時計が信用できないときだけ NTP で合わせる。電池が少ないと「充電して」を出す | 実装済み・実機で確認済み（[add-feeding-button-standalone](openspec/changes/archive/2026-12-13-add-feeding-button-standalone/)）。電池の持ちなど、運用しながら確かめる項目は [#5](https://github.com/kuchida1981/neko-meshi-logger/issues/5) |
 | 2. 送信 | n8n の Webhook に HTTPS で送る（押した時刻、端末名、電池電圧）。送るついでに NTP で時計も合わせる。未送信の記録は端末に保存して次回まとめて送り、画面に「未送信」を出す。ブザー1回は「送信できた」、3回は「未送信」になる | 実装済み・実機で確認済み（[add-feeding-send](openspec/changes/archive/2026-12-13-add-feeding-send/)）。実機で未確認の項目は [#7](https://github.com/kuchida1981/neko-meshi-logger/issues/7) |
+| 2.5 診断と応答 | 端末の様子（未送信件数、Wi-Fi の接続時間、前回の失敗）を診断情報 `diag` として最初の1件に添えて送り、シートで後から確認できる。n8n は検証後すぐ 200 を返してから記録し、応答の遅れによる二重記録を防ぐ | 稼働中（0.4.0。[add-diag-telemetry](openspec/changes/archive/2026-12-15-add-diag-telemetry/)、[respond-before-append](openspec/changes/archive/2026-12-15-respond-before-append/)） |
 | 3. n8n と記録先 | 秘密のヘッダーによる認証、データの検証、Google Spreadsheet への記録（[feeding-webhook](openspec/specs/feeding-webhook/spec.md)） | 稼働中 |
 | 後で検討 | 誤って押した記録の取り消し、定期的に起こしての電池監視、記録先から最後の時刻を取ってくる流れ（端末が2台以上になったとき） | 未定 |
 
