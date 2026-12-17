@@ -32,6 +32,11 @@ constexpr uint32_t kNtpSyncTimeoutMs = 5000;
 // listening on the device, see #11).
 constexpr float kBeepRecordedHz = 2000.0f;
 constexpr uint32_t kBeepRecordedMs = 150;
+// Record-confirmed beep: played as soon as the feeding is saved, before the
+// display and Wi-Fi, so the press is acknowledged right away. Higher and shorter
+// than the result beep above so the two are not mistaken for a double press.
+constexpr float kBeepConfirmHz = 2500.0f;
+constexpr uint32_t kBeepConfirmMs = 80;
 // Unsent feedings remain: three short beeps with a gap between them.
 constexpr int kBeepUnsentCount = 3;
 constexpr uint32_t kBeepUnsentGapMs = 120;
