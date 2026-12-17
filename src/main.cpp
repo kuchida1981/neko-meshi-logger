@@ -133,6 +133,9 @@ void setup() {
             Serial.printf("[queue] full: dropped %u oldest\n", static_cast<unsigned>(dropped));
         }
         save_send_queue(queue);
+        // The record is safe on the device: acknowledge the press now, before the
+        // slow display refresh and Wi-Fi. Not waited for (spec: feeding-sound).
+        play_confirm_beep();
     }
 
     const bool will_send = feeding::should_send(decision.action);

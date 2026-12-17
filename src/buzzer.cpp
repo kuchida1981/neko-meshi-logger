@@ -4,7 +4,16 @@
 
 #include "config.h"
 
+void play_confirm_beep() {
+    M5.Speaker.tone(config::kBeepConfirmHz, config::kBeepConfirmMs);
+}
+
 void play_buzzer(feeding::BuzzerSound sound) {
+    // A confirm beep may still be playing; never cut it off or overlap with it.
+    while (M5.Speaker.isPlaying()) {
+        delay(10);
+    }
+
     switch (sound) {
         case feeding::BuzzerSound::kRecorded:
             M5.Speaker.tone(config::kBeepRecordedHz, config::kBeepRecordedMs);
