@@ -1,7 +1,7 @@
 schema: spec-driven
 
 context: |
-  設計の原本は docs/design.md。specs や design がこれと食い違うときは、どちらを正にするか確認して揃える。
+  設計の全体像と「なぜそうしたか」の原本は docs/design.md。振る舞いと数値の要件の原本は openspec/specs/ とコード。docs/ や README に要件を書き写さず、リンクする。specs と design が食い違うときは、どちらを正にするか確認して揃える。
   このリポジトリは公開なので、ホスト名や API キーを書かない。
 
 # Project context (optional)

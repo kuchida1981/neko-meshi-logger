@@ -145,7 +145,7 @@ flowchart TD
   win -- いいえ --> record["Record<br/>前回を「その前」に送り、今の時刻を記録<br/>描画して送信"]
 ```
 
-- 時計が信用できるかの判定は `feeding-record`、`device-clock` の spec を参照
+- 時計が信用できるかの判定は [feeding-record](../openspec/specs/feeding-record/spec.md)、[device-clock](../openspec/specs/device-clock/spec.md) の spec を参照
 - 画面への描画は `should_draw`、送信は `should_send` で決まる。コード上の分岐はこの2つの関数にある
 
 ## 未送信キュー
