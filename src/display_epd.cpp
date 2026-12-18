@@ -1,5 +1,7 @@
 #include "display_epd.h"
 
+#include "cat_icon.h"
+
 #include <M5Unified.h>
 
 #include <string>
@@ -35,8 +37,22 @@ void render_feeding_display(const feeding::DisplayText& text) {
     // Main time: "13:43" (large bold) or "記録なし"
     gfx.setTextDatum(textdatum_t::top_center);
     if (text.has_record) {
+        constexpr int kTimeY = 62;
         gfx.setFont(&fonts::FreeSansBold24pt7b);
-        gfx.drawString(text.main_time.c_str(), gfx.width() / 2, 62);
+        gfx.drawString(text.main_time.c_str(), gfx.width() / 2, kTimeY);
+
+        // Cat faces on both sides of the time, vertically centered on it. They
+        // are placed from the measured text width, and both are skipped when
+        // either would leave the panel so the pair stays symmetric.
+        constexpr int kCatGap = 4;
+        const int time_w = gfx.textWidth(text.main_time.c_str());
+        const int left_x = (gfx.width() - time_w) / 2 - kCatGap - kCatIconWidth;
+        const int right_x = (gfx.width() + time_w) / 2 + kCatGap;
+        if (left_x >= 0 && right_x + kCatIconWidth <= gfx.width()) {
+            const int cat_y = kTimeY + gfx.fontHeight() / 2 - kCatIconHeight / 2;
+            gfx.drawXBitmap(left_x, cat_y, kCatIcon, kCatIconWidth, kCatIconHeight, TFT_BLACK);
+            gfx.drawXBitmap(right_x, cat_y, kCatIcon, kCatIconWidth, kCatIconHeight, TFT_BLACK);
+        }
     } else {
         gfx.setFont(&fonts::lgfxJapanGothic_24);
         gfx.drawString(text.main_time.c_str(), gfx.width() / 2, 68);
