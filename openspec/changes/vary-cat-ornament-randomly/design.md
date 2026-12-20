@@ -54,7 +54,11 @@ int pick_cat_icon_index(int previous_index, int icon_count, uint32_t random_valu
 絵の個数は4種類とする（1bit・28×28のXBMのまま、1つあたり約100バイトなので、増やしてもROMへの影響は小さい）。絵ごとに `kCatIcon0`〜`kCatIcon3` のような個別の `const uint8_t` 配列を定義し（既存の `kCatIcon` と同じ形）、それぞれに元の `static_assert`（配列の大きさが `kCatIconRowBytes * kCatIconHeight` と一致すること）を付ける。そのうえで `const uint8_t* kCatIcons[kCatIconCount] = {kCatIcon0, kCatIcon1, kCatIcon2, kCatIcon3}` のようなポインタの配列にまとめ、`display_epd.cpp` は渡された番号で `kCatIcons[index]` を選んで、今と同じ `drawXBitmap` で描く。`kCatIcons` の要素はポインタなので、サイズの `static_assert` は個々の `kCatIcon0` 等に対して行い、`kCatIcons` 自体には行わない（`sizeof(kCatIcons[i])` はポインタのサイズにしかならない）。
 
 - 代替: 絵ごとに大きさを変える。位置計算が絵ごとに変わり複雑になるだけでなく、[#56] で決めた「時刻の位置を動かさない」制約との整合も取りにくい。全て28×28に揃える。
-- 4種の具体的な図柄は、[#56] のときと同様に実機で見ながら決める（tasks.md に実機確認を置く）。
+
+### 図柄は「猫の顔」に限らず、猫にまつわる絵から選ぶ
+[#56] では顔1種類だけだったが、今回は複数種類を用意する以上、顔の表情違いだけでなく、肉球・足あとの絵や、顔ではなく猫の全身のシルエットなども候補にする（[#61](https://github.com/kuchida1981/neko-meshi-logger/issues/61)）。28×28・1bitで見分けがつく範囲という制約（Risks参照）は変わらないので、具体的な4種の組み合わせは、[#56] のときと同様に描いてみて実機で見ながら決める（tasks.md 2.1/2.2/6.1 に実機確認を置く）。
+
+- 代替: 顔の表情違いのみにする。図柄のバリエーションが狭まる一方、頭・耳のシルエットをそろえやすく、位置・大きさの扱いが単純になる。今回は、遊び心を広げる狙いを優先し、顔以外も候補にする。全身のシルエットなど縦横比が顔と大きく異なる図柄を採るときは、28×28の枠内に収める描き方（デフォルメの度合い）を実装時に調整する。
 
 ### `DisplayText` は変えず、絵の番号は `render_feeding_display` の別引数で渡す
 `feeding::format_display` は時刻や印の文字列だけを組み立てる既存の純粋関数で、絵の選択（乱数・NVS）とは関心が別なので触らない。`render_feeding_display(const feeding::DisplayText&, int cat_icon_index)` のように、選んだ番号だけを別引数で渡す。
